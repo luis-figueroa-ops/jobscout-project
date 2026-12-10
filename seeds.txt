@@ -131,7 +131,26 @@ greenhouse:liftoff
 # Agencies / marketing
 jibe:careers.publicisgroupe.com
 
-# North Metro Atlanta employers (personal additions; most big Atlanta employers are already in the registry)
-workday:equifax.wd5/External
-greenhouse:sagesure
-ashby:greenlight
+# North Metro Atlanta employers found 2026-12-10 (also added straight to registry/companies.json)
+lever:greenlight                              # Greenlight
+ashby:flock                                   # Flock Safety
+ashby:fullstory                               # FullStory
+lever:florence                                # Florence Healthcare
+ashby:finquery                                # FinQuery
+greenhouse:relaypayments                      # Relay Payments
+greenhouse:ingenious                          # Ingenious.Build
+greenhouse:clearwater                         # Clearwater
+ashby:bettercloud                             # Better Cloud
+greenhouse:sagesure                           # Sagesure
+lever:cyderes                                 # Cyderes
+greenhouse:ooma                               # Ooma
+greenhouse:bandwidth                          # Bandwidth
+greenhouse:nextiva                            # Nextiva
+greenhouse:jamf                               # Jamf
+lever:ribbon                                  # Ribbon
+workday:truist.wd1/careers                    # Truist
+workday:equifax.wd5/External                  # Equifax
+workday:carters.wd1/carterscareers            # Carter's
+workday:colpipe.wd1/Search                    # Colonial Pipeline
+workday:roberthalf.wd1/roberthalfcareers      # Protiviti
+workday:wellstar.wd1/wellstarcareers          # Wellstar
