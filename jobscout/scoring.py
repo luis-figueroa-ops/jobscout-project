@@ -188,11 +188,13 @@ def score_jobs(jobs, cfg, on_batch=None):
 
 # ---------------------------------------------------------------- page (same look as the skill's builder)
 
-def tier(n):
+def tier(n, flags=()):
+    if "not_scored" in flags:
+        return "unscored"
     return "strong_fit" if n >= 85 else "reach" if n >= 70 else "skip"
 
 
-LABELS = {"strong_fit": "Strong Fit", "reach": "Worth a Look", "skip": "Skip"}
+LABELS = {"strong_fit": "Strong Fit", "reach": "Worth a Look", "skip": "Skip", "unscored": "Not scored"}
 
 CSS = """
 :root { --bg:#f6f4ef; --card:#fff; --ink:#1d1d1f; --muted:#5f6368; --line:#e3e0d8;
@@ -209,7 +211,7 @@ h1 { font:600 26px Georgia,serif; margin:0 0 4px; }
 .card { display:flex; gap:16px; background:var(--card); border:1px solid var(--line);
   border-left:5px solid var(--skip); border-radius:10px; padding:16px; margin-bottom:12px; }
 .card.strong_fit { border-left-color:var(--strong); } .card.reach { border-left-color:var(--reach); }
-.card.skip { opacity:.82; }
+.card.skip { opacity:.82; } .card.unscored { opacity:.6; }
 .score { flex:0 0 64px; text-align:center; }
 .num { display:block; font:700 28px Georgia,serif; }
 .strong_fit .num, .strong_fit .tier { color:var(--strong); }
@@ -255,7 +257,7 @@ def write_scored_html(path, jobs, dupes, date_str, stale_html=""):
     counts = {t: 0 for t in LABELS}
     cards, jds = [], []
     for i, j in enumerate(jobs):
-        t = tier(j["score"])
+        t = tier(j["score"], j["flags"])
         counts[t] += 1
         jds.append(f"{j['company']} — {j['title']}\nLocation: {j['location']} | Salary: {j['salary_text']} | "
                    f"Posted: {j['posted'] or ''}\nPosting: {j['url']}\nApply: {j['apply_url']}\n\n{j['description']}")
@@ -279,7 +281,9 @@ def write_scored_html(path, jobs, dupes, date_str, stale_html=""):
             f'<title>Job Matches {date_str}</title>\n<style>{CSS}</style></head>\n<body><main>\n'
             f'<h1>Job Matches — {date_str}</h1>\n'
             f'<p class="sub">{len(jobs)} jobs ({dupes} duplicates removed) · {counts["strong_fit"]} Strong Fit · '
-            f'{counts["reach"]} Worth a Look · {counts["skip"]} Skip — best fits first</p>\n{stale_html}\n'
+            f'{counts["reach"]} Worth a Look · {counts["skip"]} Skip'
+            + (f' · {counts["unscored"]} not scored (over the daily limit)' if counts["unscored"] else "")
+            + f' · best fits first</p>\n{stale_html}\n'
             + body + '\n</main>\n<script>\nconst JDS = ' + json.dumps(jds).replace("</", "<\\/") + ";\n"
             + JS + "</script>\n</body></html>\n")
     Path(path).write_text(page, encoding="utf-8")
