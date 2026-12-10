@@ -210,6 +210,8 @@ def workday(company, ctx):
             path, loc_text = p.get("externalPath"), p.get("locationsText") or ""
             if not path or not p.get("title") or path in seen:
                 continue
+            if ctx.get("title_ok") and not ctx["title_ok"](p["title"]):
+                continue  # personal scans only fetch details for titles they want
             multi = bool(re.match(r"\d+\s+locations?$", loc_text, re.I))
             if not applied and not multi and clearly_non_us(loc_text):
                 continue  # skip the detail call; unrecognized places like "Main Campus" need its country

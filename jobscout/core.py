@@ -5,6 +5,7 @@ import json
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import date, datetime, timezone
 
@@ -56,7 +57,8 @@ def html_to_text(s):
 
 
 def pretty_slug(slug):
-    return re.sub(r"[-_]+", " ", slug).strip().title()
+    slug = urllib.parse.unquote(slug)  # Ashby slugs can be URL-encoded: "PAR%20Technology"
+    return slug.strip() if " " in slug else re.sub(r"[-_]+", " ", slug).strip().title()
 
 
 def clean_company_name(name):
@@ -230,7 +232,11 @@ NON_US_RE = re.compile(r"\b(" + "|".join([
     "kazakhstan", "kuala lumpur", "kyiv", "luxembourg", "manitoba", "malta", "méxico", "mississauga",
     "morocco", "nepal", "newfoundland", "nicaragua", "nova scotia", "panama(?! city)", "paraguay",
     "russia", "rwanda", "santo domingo", "saskatchewan", "slovenia", "sri lanka", "tanzania", "türkiye",
-    "uganda", "united arab emirates", "uzbekistan", "venezuela",
+    "uganda", "united arab emirates", "uzbekistan", "venezuela", "somalia", "tunisia", "algeria",
+    "qatar", "kuwait", "bahrain", "iraq", "iran", "senegal", "cameroon", "zambia", "zimbabwe", "botswana",
+    "namibia", "mozambique", "angola", "ivory coast", "côte d'ivoire", "mauritius", "jamaica", "trinidad",
+    "barbados", "bahamas", "belize", "haiti", "mongolia", "myanmar", "moldova", "belarus", "north macedonia",
+    "montenegro", "kosovo",
 ]) + r")\b", re.I)
 # Workday-style ISO country codes: "Remote (IND)", "Remote-GBR", "GBR - Remote", "Toronto, CAN". Codes are
 # matched case-sensitively and only in those spots, so street addresses and acronyms don't trip it.
@@ -268,15 +274,21 @@ def classify_location(locations, remote_flag=False):
     US, since that's what it nearly always means on US-focused boards.
     """
     us_onsite = us_remote = False
-    any_remote_string = False
+    any_remote_string = generic_remote = abroad = False
     # One string can list several places: "Boston, MA; Vancouver, Canada" or "London & San Francisco".
     for s in (part for loc in locations if loc for part in re.split(r"\s*[;|&]\s*", loc)):
+        if clearly_non_us(s):
+            abroad = True
         if REMOTE_RE.search(s) or BARE_US_RE.match(s):
             any_remote_string = True
-            if _is_us_string(s) or not _non_us(s):
+            if _is_us_string(s) or BARE_US_RE.match(s):
                 us_remote = True
+            elif not _non_us(s):
+                generic_remote = True  # a bare "Remote": US only if no other part names somewhere abroad
         elif _is_us_string(s):
             us_onsite = True
+    if generic_remote and not (abroad and not us_onsite):
+        us_remote = True
     if remote_flag and not any_remote_string:
         if us_onsite or not any(s for s in locations) or not any(_non_us(s) for s in locations if s):
             us_remote = True

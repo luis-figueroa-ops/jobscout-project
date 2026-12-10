@@ -20,7 +20,7 @@ from pathlib import Path
 
 from concurrent.futures import ThreadPoolExecutor
 
-from .core import STATES, default_urls, http_json
+from .core import STATES, classify_location, clearly_non_us, default_urls, http_json
 from .publish import publish
 from .sources import fetch_description
 
@@ -77,6 +77,9 @@ class Filters:
 
     def location(self, job):
         """A short label like 'Chicago · Hybrid' or 'Remote (US)', or None to reject."""
+        if (not classify_location([job["location"]], job["remote"])[0]
+                and any(clearly_non_us(p) for p in re.split(r"\s*[;|&]\s*", job["location"]))):
+            return None  # e.g. "Remote: Somalia; Remote" in data published before the US check was tightened
         if self.local and any(self.local.search(s) and self._in_local_states(s)
                               for s in job["location"].split(";")):
             onsite = re.search(r"on.?site", job["work"] or "", re.I)
@@ -178,8 +181,8 @@ def attach_descriptions(jobs, base):
             j["description"] = fetch_description(j["ats"], j["slug"], j["id"])
         except Exception:
             j["description"] = ""
-    with ThreadPoolExecutor(8) as pool:
-        list(pool.map(live, [j for j in jobs if not j["desc_file"]]))
+    with ThreadPoolExecutor(8) as pool:  # locally scanned jobs arrive with their description
+        list(pool.map(live, [j for j in jobs if not j["desc_file"] and not j.get("description")]))
 
 
 # ---------------------------------------------------------------- output
@@ -277,6 +280,9 @@ def run(open_report=False):
     filters = Filters(cfg)
     index, base = load_dataset(cfg)
     all_jobs = list(rows_to_jobs(index))
+    if cfg.get("local_scan", {}).get("boards"):
+        from .localscan import scan
+        all_jobs += scan(cfg, filters.title_ok, {j["key"] for j in all_jobs})
 
     matched, dedupe = [], set()
     for job in all_jobs:
@@ -332,7 +338,8 @@ def run(open_report=False):
     print(f"Done: {len(all_jobs):,} US jobs, {len(matched)} match, {len(new)} new.")
     report = OUT / "latest.html"
     if cfg.get("scoring", {}).get("enabled"):
-        report = score_report(new, cfg, today, stats["data_generated"]) or report
+        recent = [j for j in still_open if (j["posted"] or j["seen"]) >= cutoff]
+        report = score_report(new, cfg, today, stats["data_generated"], recent, base) or report
     print(f"  {report}")
     if open_report:
         webbrowser.open(report.as_uri())
@@ -345,7 +352,7 @@ def salary_text(job):
     return f"${(hi or lo):,.0f}" if (hi or lo) else "Salary not listed"
 
 
-def score_report(new, cfg, today, data_generated):
+def score_report(new, cfg, today, data_generated, backlog=None, base=None):
     """Optional AI-scored page (see scoring.py). Returns its path, or None to fall back to the plain report."""
     from . import scoring
     cache_path = OUT / "scores_cache.json"  # scores by job key, so same-day reruns don't rescore
@@ -353,12 +360,21 @@ def score_report(new, cfg, today, data_generated):
         cache = json.loads(cache_path.read_text(encoding="utf-8")) if cache_path.exists() else {}
     except (OSError, json.JSONDecodeError):
         cache = {}
+    # Matches from earlier days that never got scored (over the daily limit) come back until they are.
+    backlog = [j for j in (backlog or []) if j["key"] not in cache]
+    if backlog:
+        attach_descriptions(backlog, base)
+    sc = cfg.get("scoring", {})
+    first = compile_any(sc.get("priority", []))
     records = [{"key": j["key"], "company": j["company"], "title": j["title"], "location": j["loc_label"],
                 "listed_location": j["location"], "salary_text": salary_text(j), "posted": j["posted"],
-                "url": j["url"], "apply_url": j["apply_url"] or j["url"], "description": j.get("description", "")} for j in new]
+                "url": j["url"], "apply_url": j["apply_url"] or j["url"], "description": j.get("description", ""),
+                # score order: priority titles first, then local jobs, then the rest
+                "_rank": (0 if first and first.search(j["title"]) else 1, 0 if "Remote" not in j["loc_label"] else 1)}
+               for j in new + backlog]
     try:
         unique, dupes = scoring.dedupe(records)
-        todo = [r for r in unique if r["key"] not in cache]
+        todo = sorted((r for r in unique if r["key"] not in cache), key=lambda r: r["_rank"])
         if todo:
             print(f"Scoring {len(todo)} job(s) with Claude...")
 

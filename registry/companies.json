@@ -1458,7 +1458,7 @@
    "ats": "workday",
    "slug": "arrow/AC",
    "host": "arrow.wd1.myworkdayjobs.com",
-   "name": "Arrow"
+   "name": "Arrow Electronics"
   },
   {
    "ats": "workday",
@@ -4609,12 +4609,6 @@
    "name": "Cobalt Service Partners"
   },
   {
-   "ats": "workday",
-   "slug": "wellstar/wellstarcareers",
-   "host": "wellstar.wd1.myworkdayjobs.com",
-   "name": "Wellstar Health System"
-  },
-  {
    "ats": "greenhouse",
    "slug": "cobblestoneenergy4",
    "name": "Cobblestone Energy"
@@ -4831,6 +4825,12 @@
    "slug": "collin/ExternalFacultyCareerSite",
    "host": "collin.wd1.myworkdayjobs.com",
    "name": "Collin"
+  },
+  {
+   "ats": "workday",
+   "slug": "colpipe/Search",
+   "host": "colpipe.wd1.myworkdayjobs.com",
+   "name": "Colonial Pipeline"
   },
   {
    "ats": "ashby",
@@ -5399,12 +5399,6 @@
    "ats": "greenhouse",
    "slug": "cppreparatoryschool",
    "name": "CP Preparatory School"
-  },
-  {
-   "ats": "workday",
-   "slug": "colpipe/Search",
-   "host": "colpipe.wd1.myworkdayjobs.com",
-   "name": "Colonial Pipeline"
   },
   {
    "ats": "greenhouse",
@@ -7691,12 +7685,6 @@
   },
   {
    "ats": "workday",
-   "slug": "genpt/Careers",
-   "host": "genpt.wd1.myworkdayjobs.com",
-   "name": "ESP AAG Recambios Colón Catarroja, S.L."
-  },
-  {
-   "ats": "workday",
    "slug": "cardinalhealth/EXT",
    "host": "cardinalhealth.wd1.myworkdayjobs.com",
    "name": "Especialidades Medicas Kenmex SA de CV"
@@ -9551,6 +9539,12 @@
   },
   {
    "ats": "workday",
+   "slug": "genpt/Careers",
+   "host": "genpt.wd1.myworkdayjobs.com",
+   "name": "Genuine Parts Company"
+  },
+  {
+   "ats": "workday",
    "slug": "sanofi/SanofiCareers",
    "host": "sanofi.wd3.myworkdayjobs.com",
    "name": "Genzyme Ireland Limited"
@@ -10737,12 +10731,6 @@
    "slug": "holmanautogroup/HolmanEnterprisesCareers",
    "host": "holmanautogroup.wd1.myworkdayjobs.com",
    "name": "Holman Carolina Holdings"
-  },
-  {
-   "ats": "workday",
-   "slug": "homedepot/careerdepot",
-   "host": "homedepot.wd5.myworkdayjobs.com",
-   "name": "HOME DEPOT"
   },
   {
    "ats": "greenhouse",
@@ -13182,7 +13170,7 @@
    "ats": "workday",
    "slug": "mckesson/External_Careers",
    "host": "mckesson.wd3.myworkdayjobs.com",
-   "name": "Mckesson"
+   "name": "McKesson"
   },
   {
    "ats": "workday",
@@ -14063,7 +14051,7 @@
    "ats": "workday",
    "slug": "ncratleos/ext_non_usalteos",
    "host": "ncratleos.wd1.myworkdayjobs.com",
-   "name": "Ncratleos"
+   "name": "NCR Atleos"
   },
   {
    "ats": "smartrecruiters",
@@ -15377,7 +15365,7 @@
   {
    "ats": "ashby",
    "slug": "PAR%20Technology",
-   "name": "Par%20Technology"
+   "name": "PAR Technology"
   },
   {
    "ats": "greenhouse",
@@ -16284,7 +16272,7 @@
   {
    "ats": "ashby",
    "slug": "Playground%20Global",
-   "name": "Playground%20Global"
+   "name": "Playground Global"
   },
   {
    "ats": "ashby",
@@ -16386,7 +16374,7 @@
   {
    "ats": "ashby",
    "slug": "Pocket%20Worlds",
-   "name": "Pocket%20Worlds"
+   "name": "Pocket Worlds"
   },
   {
    "ats": "ashby",
@@ -16883,7 +16871,7 @@
   {
    "ats": "ashby",
    "slug": "Prophet%20Tech%20Pty%20Ltd",
-   "name": "Prophet%20Tech%20Pty%20Ltd"
+   "name": "Prophet Tech Pty Ltd"
   },
   {
    "ats": "greenhouse",
@@ -17018,7 +17006,7 @@
   {
    "ats": "ashby",
    "slug": "Pulsora%20Inc",
-   "name": "Pulsora%20Inc"
+   "name": "Pulsora Inc"
   },
   {
    "ats": "workday",
@@ -17561,7 +17549,7 @@
   {
    "ats": "ashby",
    "slug": "Redesign%20Health",
-   "name": "Redesign%20Health"
+   "name": "Redesign Health"
   },
   {
    "ats": "ashby",
@@ -17747,7 +17735,7 @@
   {
    "ats": "ashby",
    "slug": "Remedy%20Scientific",
-   "name": "Remedy%20Scientific"
+   "name": "Remedy Scientific"
   },
   {
    "ats": "ashby",
@@ -17896,7 +17884,7 @@
   {
    "ats": "ashby",
    "slug": "Resilience%20Care",
-   "name": "Resilience%20Care"
+   "name": "Resilience Care"
   },
   {
    "ats": "lever",
@@ -18061,7 +18049,7 @@
   {
    "ats": "ashby",
    "slug": "Ricursive%20Intelligence",
-   "name": "Ricursive%20Intelligence"
+   "name": "Ricursive Intelligence"
   },
   {
    "ats": "ashby",
@@ -18893,7 +18881,7 @@
   {
    "ats": "ashby",
    "slug": "Scale%20Army%20Careers",
-   "name": "Scale%20Army%20Careers"
+   "name": "Scale Army Careers"
   },
   {
    "ats": "ashby",
@@ -20001,7 +19989,7 @@
   {
    "ats": "ashby",
    "slug": "Solana%20Foundation",
-   "name": "Solana%20Foundation"
+   "name": "Solana Foundation"
   },
   {
    "ats": "ashby",
@@ -20175,7 +20163,7 @@
   {
    "ats": "ashby",
    "slug": "soulside%20ai",
-   "name": "Soulside%20Ai"
+   "name": "Soulside AI"
   },
   {
    "ats": "ashby",
@@ -20783,7 +20771,7 @@
   {
    "ats": "ashby",
    "slug": "Sui%20Foundation",
-   "name": "Sui%20Foundation"
+   "name": "Sui Foundation"
   },
   {
    "ats": "ashby",
@@ -20906,7 +20894,7 @@
   {
    "ats": "ashby",
    "slug": "Superhuman%20Platform%20Inc",
-   "name": "Superhuman%20Platform%20Inc"
+   "name": "Superhuman Platform Inc"
   },
   {
    "ats": "greenhouse",
@@ -21772,7 +21760,7 @@
    "ats": "workday",
    "slug": "coke/coca-cola-careers",
    "host": "coke.wd1.myworkdayjobs.com",
-   "name": "The Coca-Cola"
+   "name": "The Coca-Cola Company"
   },
   {
    "ats": "greenhouse",
@@ -21827,6 +21815,12 @@
    "name": "The Health Management Academy"
   },
   {
+   "ats": "workday",
+   "slug": "homedepot/careerdepot",
+   "host": "homedepot.wd5.myworkdayjobs.com",
+   "name": "The Home Depot"
+  },
+  {
    "ats": "greenhouse",
    "slug": "theiconic",
    "name": "THE ICONIC"
@@ -21836,6 +21830,11 @@
    "slug": "thejacksonlaboratory/External_JAX",
    "host": "thejacksonlaboratory.wd503.myworkdayjobs.com",
    "name": "The Jackson Laboratory"
+  },
+  {
+   "ats": "ashby",
+   "slug": "the%20job%20sauce",
+   "name": "The Job Sauce"
   },
   {
    "ats": "greenhouse",
@@ -22038,13 +22037,8 @@
   },
   {
    "ats": "ashby",
-   "slug": "the%20job%20sauce",
-   "name": "The%20Job%20Sauce"
-  },
-  {
-   "ats": "ashby",
    "slug": "The%20Zebra",
-   "name": "The%20Zebra"
+   "name": "The Zebra"
   },
   {
    "ats": "workday",
@@ -22374,7 +22368,7 @@
   {
    "ats": "ashby",
    "slug": "Tools%20for%20Humanity",
-   "name": "Tools%20For%20Humanity"
+   "name": "Tools for Humanity"
   },
   {
    "ats": "ashby",
@@ -22864,7 +22858,7 @@
   {
    "ats": "ashby",
    "slug": "Trunk%20Tools",
-   "name": "Trunk%20Tools"
+   "name": "Trunk Tools"
   },
   {
    "ats": "smartrecruiters",
@@ -23709,14 +23703,14 @@
    "name": "US Conec"
   },
   {
+   "ats": "ashby",
+   "slug": "US%20Health%20Partners",
+   "name": "US Health Partners"
+  },
+  {
    "ats": "smartrecruiters",
    "slug": "USPhysicalTherapy2",
    "name": "US Physical Therapy"
-  },
-  {
-   "ats": "ashby",
-   "slug": "US%20Health%20Partners",
-   "name": "Us%20Health%20Partners"
   },
   {
    "ats": "greenhouse",
@@ -24205,7 +24199,7 @@
   {
    "ats": "ashby",
    "slug": "Verne%20Robotics",
-   "name": "Verne%20Robotics"
+   "name": "Verne Robotics"
   },
   {
    "ats": "greenhouse",
@@ -24369,7 +24363,7 @@
   {
    "ats": "ashby",
    "slug": "Vibrant%20Planet",
-   "name": "Vibrant%20Planet"
+   "name": "Vibrant Planet"
   },
   {
    "ats": "ashby",
@@ -24747,7 +24741,7 @@
   {
    "ats": "ashby",
    "slug": "Voya%20Energy",
-   "name": "Voya%20Energy"
+   "name": "Voya Energy"
   },
   {
    "ats": "greenhouse",
@@ -24837,7 +24831,7 @@
   {
    "ats": "ashby",
    "slug": "Vytalize%20Health",
-   "name": "Vytalize%20Health"
+   "name": "Vytalize Health"
   },
   {
    "ats": "lever",
@@ -25161,6 +25155,12 @@
    "ats": "greenhouse",
    "slug": "wellsaidlabs",
    "name": "WellSaid"
+  },
+  {
+   "ats": "workday",
+   "slug": "wellstar/wellstarcareers",
+   "host": "wellstar.wd1.myworkdayjobs.com",
+   "name": "Wellstar Health System"
   },
   {
    "ats": "ashby",
@@ -25836,7 +25836,7 @@
   {
    "ats": "ashby",
    "slug": "XMTP%20Labs",
-   "name": "Xmtp%20Labs"
+   "name": "XMTP Labs"
   },
   {
    "ats": "ashby",
@@ -26218,7 +26218,7 @@
   {
    "ats": "ashby",
    "slug": "Zip%20Security",
-   "name": "Zip%20Security"
+   "name": "Zip Security"
   },
   {
    "ats": "greenhouse",

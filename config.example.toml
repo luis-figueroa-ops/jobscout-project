@@ -72,3 +72,7 @@ max_jobs = 60                          # cap per day
 whole_skill = false                    # true: send the whole skill, not just its rubric section
 # model = "opus"                       # optional; default is Claude Code's default model
 # extra_rules = """..."""              # optional; appended to the rubric and overrides it
+# priority = ["sales op|revenue op", "business analyst"]  # optional; titles scored first when over max_jobs
+
+# [local_scan]                         # optional: boards your PC checks itself each morning, for big
+# boards = ["workday:coke/coca-cola-careers"]  # Workday employers the GitHub scan gets nothing from
