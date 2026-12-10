@@ -278,8 +278,8 @@ def write_scored_html(path, jobs, dupes, date_str, stale_html=""):
     body = "\n".join(cards) or '<p class="sub">No new matches to score today.</p>'
     page = (f'<!doctype html>\n<html lang="en"><head><meta charset="utf-8">\n'
             f'<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-            f'<title>Job Matches {date_str}</title>\n<style>{CSS}</style></head>\n<body><main>\n'
-            f'<h1>Job Matches — {date_str}</h1>\n'
+            f'<title>CareerSignal {date_str}</title>\n<style>{CSS}</style></head>\n<body><main>\n'
+            f'<h1>CareerSignal · {date_str}</h1>\n'
             f'<p class="sub">{len(jobs)} jobs ({dupes} duplicates removed) · {counts["strong_fit"]} Strong Fit · '
             f'{counts["reach"]} Worth a Look · {counts["skip"]} Skip'
             + (f' · {counts["unscored"]} not scored (over the daily limit)' if counts["unscored"] else "")

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JobScout — Luis's Search</title>
+<title>CareerSignal</title>
 <meta name="description" content="Free, open-source daily feed of new US job postings from thousands of company career sites. Filter by role, location and salary; export to your AI assistant.">
 <script>
   // Where the daily dataset lives. "data" works when this page is served next to it (GitHub Pages);
@@ -128,7 +128,7 @@ footer p { margin: 6px 0; }
 <header>
   <div class="wrap">
     <div class="brand">
-      <h1>JobScout</h1>
+      <h1>CareerSignal</h1>
       <span class="tag">ops · programs · AI · channel — N. Metro Atlanta + remote</span>
       <div class="top-actions">
         <button class="btn small" id="theme" type="button" title="Switch light/dark">◐ Theme</button>
@@ -217,8 +217,8 @@ footer p { margin: 6px 0; }
 <footer>
   <div class="wrap">
     <p id="stamp"></p>
-    <p>Listings come from companies' public job boards (Greenhouse, Lever, Ashby, Workday, SmartRecruiters, Jibe). Always apply on the employer's site; JobScout never sees your application.</p>
-    <p>Free and open source (MIT) · <a href="https://github.com/doogalrizz-ux/jobscout-project">Source on GitHub</a> · Built by <a href="https://datasorcerer.net">Greg Macgowan, the Data Sorcerer</a></p>
+    <p>Listings come from companies' public job boards (Greenhouse, Lever, Ashby, Workday, SmartRecruiters, Jibe). Always apply on the employer's site; CareerSignal never sees your application.</p>
+    <p>CareerSignal is Luis Figueroa's personal build of <a href="https://github.com/doogalrizz-ux/jobscout-project">JobScout</a>, free and open source (MIT) by <a href="https://datasorcerer.net">Greg Macgowan, the Data Sorcerer</a> · <a href="https://github.com/luis-figueroa-ops/jobscout-project">This version on GitHub</a></p>
   </div>
 </footer>
 <div class="toast" id="toast" role="status"></div>
@@ -603,7 +603,7 @@ $("list").addEventListener("click", async e => {
   }
 });
 
-const PROMPT = `I'm attaching a JSON file of job postings (from JobScout) and my resume.
+const PROMPT = `I'm attaching a JSON file of job postings (from CareerSignal) and my resume.
 For each job, score how well I fit it from 1-10 based on my experience, skills and seniority, and note the 2-3 biggest reasons.
 Then give me a ranked table of the jobs scoring 7 or higher with: score, title, company, location, salary, and the apply_url as a clickable link.
 Flag any job that looks like a stretch but worth applying to anyway.`;
@@ -617,10 +617,10 @@ $("export").addEventListener("click", async () => {
     company: j.company, title: j.title, location: j.loc, remote: j.remote, work_type: j.work,
     salary_min: j.smin, salary_max: j.smax, posted: j.posted, url: j.url, apply_url: j.apply,
     description: await descriptionFor(j) })));
-  const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), source: "JobScout",
+  const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), source: "CareerSignal",
     filters: { roles: S.roles, keywords: S.kw, levels: S.levels, remote: S.remote, places: S.places,
                min_salary: S.minpay, posted_within_days: S.age }, count: jobs.length, jobs }, null, 1)], { type: "application/json" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `jobscout_${today}.json`;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `careersignal_${today}.json`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   btn.disabled = false; btn.textContent = "Export for AI";
   toast(`Exported ${jobs.length} jobs${current.length > EXPORT_MAX ? " (top " + EXPORT_MAX + ")" : ""}`);
