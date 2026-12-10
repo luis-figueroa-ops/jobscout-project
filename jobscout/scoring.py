@@ -140,7 +140,13 @@ def score_jobs(jobs, cfg, on_batch=None):
     on_batch(scored) runs after each batch, so finished work survives a later crash.
     """
     sc = cfg.get("scoring", {})
-    rubric = find_rubric(sc.get("skill", "daily-job-match-scoring"), whole_skill=sc.get("whole_skill", False))
+    if sc.get("rubric_file"):  # a rubric kept in private/ instead of a Claude skill
+        p = ROOT / "private" / sc["rubric_file"]
+        if not p.exists():
+            raise ScoringError(f"rubric file missing: {p}")
+        rubric = p.read_text(encoding="utf-8").strip()
+    else:
+        rubric = find_rubric(sc.get("skill", "daily-job-match-scoring"), whole_skill=sc.get("whole_skill", False))
     if sc.get("whole_skill"):
         rubric += ("\n\n(Running as an automated step: the profile files referenced above are provided in "
                    "<profile>; ignore instructions about reading memory, writing files, running scripts, "
@@ -186,7 +192,7 @@ def tier(n):
     return "strong_fit" if n >= 85 else "reach" if n >= 70 else "skip"
 
 
-LABELS = {"strong_fit": "Strong Fit", "reach": "Reach", "skip": "Skip"}
+LABELS = {"strong_fit": "Strong Fit", "reach": "Worth a Look", "skip": "Skip"}
 
 CSS = """
 :root { --bg:#f6f4ef; --card:#fff; --ink:#1d1d1f; --muted:#5f6368; --line:#e3e0d8;
@@ -273,7 +279,7 @@ def write_scored_html(path, jobs, dupes, date_str, stale_html=""):
             f'<title>Job Matches {date_str}</title>\n<style>{CSS}</style></head>\n<body><main>\n'
             f'<h1>Job Matches — {date_str}</h1>\n'
             f'<p class="sub">{len(jobs)} jobs ({dupes} duplicates removed) · {counts["strong_fit"]} Strong Fit · '
-            f'{counts["reach"]} Reach · {counts["skip"]} Skip — best fits first</p>\n{stale_html}\n'
+            f'{counts["reach"]} Worth a Look · {counts["skip"]} Skip — best fits first</p>\n{stale_html}\n'
             + body + '\n</main>\n<script>\nconst JDS = ' + json.dumps(jds).replace("</", "<\\/") + ";\n"
             + JS + "</script>\n</body></html>\n")
     Path(path).write_text(page, encoding="utf-8")

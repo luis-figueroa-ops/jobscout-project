@@ -373,7 +373,7 @@ def score_report(new, cfg, today, data_generated):
         path = OUT / f"scored_{today}.html"
         counts = scoring.write_scored_html(path, unique, dupes, today, stale_notice(data_generated))
         shutil.copy(path, OUT / "latest_scored.html")
-        print(f"Scored: {counts['strong_fit']} Strong Fit, {counts['reach']} Reach, {counts['skip']} Skip")
+        print(f"Scored: {counts['strong_fit']} Strong Fit, {counts['reach']} Worth a Look, {counts['skip']} Skip")
         return OUT / "latest_scored.html"
     except Exception as e:  # never lose the morning report over scoring
         print(f"Scoring failed, showing the plain report instead: {e}")
