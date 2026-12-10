@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JobScout — Fresh Job Leads</title>
+<title>JobScout — Luis's Search</title>
 <meta name="description" content="Free, open-source daily feed of new US job postings from thousands of company career sites. Filter by role, location and salary; export to your AI assistant.">
 <script>
   // Where the daily dataset lives. "data" works when this page is served next to it (GitHub Pages);
@@ -125,7 +125,7 @@ footer p { margin: 6px 0; }
   <div class="wrap">
     <div class="brand">
       <h1>JobScout</h1>
-      <span class="tag">fresh leads, every morning</span>
+      <span class="tag">ops · programs · AI · channel — N. Metro Atlanta + remote</span>
       <div class="top-actions">
         <button class="btn small" id="theme" type="button" title="Switch light/dark">◐ Theme</button>
       </div>
@@ -249,7 +249,14 @@ const ROLES = {
   "HR & Recruiting": ["recruit", "talent acquisition", "human resources", "\\bhr\\b", "people operations", "people partner",
     "compensation", "benefits", "learning (and|&) development", "training", "workforce"],
   "Operations & Strategy": ["operations manager", "business operations", "strategy", "operations analyst", "supply chain",
-    "procurement", "vendor management", "sourcing", "logistics", "chief of staff", "revenue operations", "sales operations"],
+    "procurement", "vendor management", "sourcing", "logistics", "chief of staff", "revenue operations", "sales operations",
+    "operations specialist", "operations lead", "operations director", "director of operations", "strategy (and|&) operations",
+    "commercial operations", "go.to.market operations", "\\bgtm\\b", "business process", "process improvement", "operational excellence"],
+  "AI Enablement": ["\\bai\\b.{0,30}(enablement|adoption|operations|program|strategy|transformation|solutions|implementation|governance|lead|specialist|champion)",
+    "(enablement|adoption|operations|program|strategy|transformation|automation).{0,30}\\bai\\b", "artificial intelligence", "gen(erative)? ?ai",
+    "\\bllm\\b", "intelligent automation", "automation (manager|lead|specialist|program|strategist)", "digital transformation", "ai.?powered"],
+  "Channel & Partner": ["channel", "partner (operations|programs?|enablement|manager|success|development|ecosystem)", "partnerships?",
+    "alliances?", "\\bindirect\\b", "reseller", "\\bvar\\b", "\\bmsp\\b", "distribution partner", "sales enablement", "\\benablement\\b"],
 };
 const LEVELS = {
   "Entry": "\\b(junior|jr|associate|entry|intern|graduate|apprentice|trainee)\\b|\\b(i|1)$",
@@ -268,14 +275,21 @@ const STATES = {AL:"alabama",AK:"alaska",AZ:"arizona",AR:"arkansas",CA:"californ
   VT:"vermont",VA:"virginia",WA:"washington",WV:"west virginia",WI:"wisconsin",WY:"wyoming",DC:"district of columbia"};
 const ALIASES = {"nyc": "new york|nyc|manhattan|brooklyn", "sf": "san francisco", "la": "los angeles",
   "dc": "washington,? d\\.?c|district of columbia|\\bdc\\b", "bay area": "san francisco|bay area|palo alto|san jose|oakland|mountain view|sunnyvale|menlo park|redwood city",
-  "dfw": "dallas|fort worth|irving|plano|frisco"};
+  "dfw": "dallas|fort worth|irving|plano|frisco",
+  // North Metro Atlanta. Town names that also exist in other states only count when the location says GA/Georgia.
+  "north atlanta": "atlanta|alpharetta|sandy springs|johns creek|peachtree corners|dunwoody|brookhaven|chamblee|doraville|suwanee|cumming|kennesaw|norcross|buford|tucker" +
+    "|(marietta|roswell|duluth|woodstock|milton|canton|smyrna|lawrenceville|vinings|acworth)\\b[^|;]{0,15}\\b(ga|georgia)\\b"};
+ALIASES["north metro atlanta"] = ALIASES["atl"] = ALIASES["north atlanta"];
 
 // ---------------------------------------------------------------- storage (best effort)
 const store = {
   get(k, d) { try { const v = localStorage.getItem("jobscout:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem("jobscout:" + k, JSON.stringify(v)); } catch {} },
 };
-const DEFAULTS = { roles: [], kw: "", nokw: "", levels: [], remote: true, places: "", minpay: "", nopay: true, age: "7", onlynew: false, sort: "new" };
+// Personal defaults for this copy: Luis's search (ops, program mgmt, AI enablement, channel), North Metro Atlanta + remote US.
+const DEFAULTS = { roles: ["Operations & Strategy", "Project & Program Mgmt", "AI Enablement", "Channel & Partner"], kw: "",
+  nokw: "intern, internship, junior, entry level, new grad, apprentice, part-time, construction, warehouse, retail store, tax, executive assistant, architect, cross-channel, omnichannel",
+  levels: [], remote: true, places: "North Atlanta", minpay: "", nopay: true, age: "7", onlynew: false, sort: "new" };
 let S = Object.assign({}, DEFAULTS, store.get("settings", {}));
 let saved = new Set(store.get("saved", []));
 

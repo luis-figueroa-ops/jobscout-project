@@ -130,3 +130,8 @@ greenhouse:liftoff
 
 # Agencies / marketing
 jibe:careers.publicisgroupe.com
+
+# North Metro Atlanta employers (personal additions; most big Atlanta employers are already in the registry)
+workday:equifax.wd5/External
+greenhouse:sagesure
+ashby:greenlight
