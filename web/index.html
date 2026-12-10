@@ -10,40 +10,44 @@
   // copies hosted elsewhere point at the published dataset instead.
   window.JOBSCOUT_DATA_URL = window.JOBSCOUT_DATA_URL || "data";
 </script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #0b0e17; --surface: #131722; --surface-2: #181d2b; --border: #232a3d;
-  --gold: #c9a84c; --gold-dim: #8a6e2f; --teal: #4ec9b0; --text: #d4d8e8; --muted: #8a90a8;
-  --heading: #eef0f8; --money: #6fd39a; --new: #4ec9b0; --danger: #e07a7a;
-  --chip: #1c2233; --chip-on: #2a2410; --shadow: 0 1px 0 rgba(0,0,0,.25);
+  /* Navy and gold, matching luis-figueroa-ops.github.io */
+  --bg: #111d33; --surface: #1B2A4A; --surface-2: #243558; --border: rgba(184,150,62,0.22);
+  --gold: #B8963E; --gold-dim: #8a7034; --teal: #43e8c8; --text: #e6e2da; --muted: #8a9bb5;
+  --heading: #F4F1EC; --money: #6fd39a; --new: #43e8c8; --danger: #e07a7a;
+  --chip: #1f3152; --chip-on: #3a3320; --shadow: 0 1px 0 rgba(0,0,0,.3); --on-gold: #111d33;
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --bg: #f6f4ef; --surface: #ffffff; --surface-2: #faf8f3; --border: #e2ddd0;
-    --gold: #8a6a12; --gold-dim: #b89a4a; --teal: #127a66; --text: #2a2d36; --muted: #6a6f80;
-    --heading: #15171d; --money: #17703f; --new: #127a66; --danger: #b03a3a;
-    --chip: #f0ece2; --chip-on: #f6ebc9; --shadow: 0 1px 2px rgba(0,0,0,.05);
+    --bg: #F4F1EC; --surface: #ffffff; --surface-2: #faf8f3; --border: #ddd5c3;
+    --gold: #8c6d22; --gold-dim: #B8963E; --teal: #0f7a68; --text: #1B2A4A; --muted: #5a6a85;
+    --heading: #1B2A4A; --money: #17703f; --new: #0f7a68; --danger: #b03a3a;
+    --chip: #eee9df; --chip-on: #f3e6c4; --shadow: 0 1px 2px rgba(27,42,74,.08); --on-gold: #ffffff;
   }
 }
 :root[data-theme="light"] {
-  --bg: #f6f4ef; --surface: #ffffff; --surface-2: #faf8f3; --border: #e2ddd0;
-  --gold: #8a6a12; --gold-dim: #b89a4a; --teal: #127a66; --text: #2a2d36; --muted: #6a6f80;
-  --heading: #15171d; --money: #17703f; --new: #127a66; --danger: #b03a3a;
-  --chip: #f0ece2; --chip-on: #f6ebc9; --shadow: 0 1px 2px rgba(0,0,0,.05);
+  --bg: #F4F1EC; --surface: #ffffff; --surface-2: #faf8f3; --border: #ddd5c3;
+  --gold: #8c6d22; --gold-dim: #B8963E; --teal: #0f7a68; --text: #1B2A4A; --muted: #5a6a85;
+  --heading: #1B2A4A; --money: #17703f; --new: #0f7a68; --danger: #b03a3a;
+  --chip: #eee9df; --chip-on: #f3e6c4; --shadow: 0 1px 2px rgba(27,42,74,.08); --on-gold: #ffffff;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text);
-  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  font: 15px/1.5 'DM Sans', system-ui, -apple-system, "Segoe UI", sans-serif; }
 a { color: var(--gold); text-decoration: none; }
 a:hover { color: var(--teal); }
-.mono { font-family: "Courier New", ui-monospace, monospace; }
+.mono { font-family: 'Share Tech Mono', ui-monospace, monospace; }
 .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
 
 header { border-bottom: 1px solid var(--border); padding: 28px 0 22px; }
 .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.brand h1 { font-family: Georgia, serif; font-weight: normal; color: var(--heading); margin: 0; font-size: 30px; }
-.brand .tag { font-family: "Courier New", monospace; color: var(--gold); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+.brand h1 { font-family: 'Bebas Neue', sans-serif; font-weight: normal; letter-spacing: 2px; color: var(--heading); margin: 0; font-size: 44px; line-height: 1; }
+.brand .tag { font-family: 'Share Tech Mono', monospace; color: var(--gold); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
 .lede { color: var(--muted); margin: 8px 0 0; max-width: 760px; }
 .top-actions { margin-left: auto; display: flex; gap: 8px; }
 
@@ -54,7 +58,7 @@ aside { align-self: start; position: sticky; top: 12px; max-height: calc(100vh -
   background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
 @media (max-width: 860px) { aside { position: static; max-height: none; } }
 fieldset { border: 0; padding: 0; margin: 0 0 18px; }
-legend, .label { font-family: "Courier New", monospace; color: var(--gold); font-size: 12px; letter-spacing: .08em;
+legend, .label { font-family: 'Share Tech Mono', monospace; color: var(--gold); font-size: 12px; letter-spacing: .08em;
   text-transform: uppercase; margin-bottom: 8px; padding: 0; }
 .hint { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
 input[type=text], input[type=number], input[type=search], select {
@@ -72,14 +76,14 @@ input:focus, select:focus, button:focus-visible { outline: 2px solid var(--gold-
 .btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 6px;
   padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .btn:hover { border-color: var(--gold-dim); }
-.btn.primary { background: var(--gold); color: #15120a; border-color: var(--gold); font-weight: 600; }
+.btn.primary { background: var(--gold); color: var(--on-gold); border-color: var(--gold); font-weight: 600; }
 .btn.primary:hover { filter: brightness(1.08); }
 .btn.small { padding: 4px 9px; font-size: 12.5px; }
 .btn.link { border: 0; background: none; color: var(--muted); padding: 4px 0; }
 .btn.link:hover { color: var(--gold); }
 
 .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
-.toolbar .count { font-family: Georgia, serif; color: var(--heading); font-size: 20px; margin-right: auto; }
+.toolbar .count { font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px; color: var(--heading); font-size: 28px; margin-right: auto; }
 .toolbar .count small { font-family: system-ui, sans-serif; color: var(--muted); font-size: 13px; margin-left: 6px; }
 .toolbar select { width: auto; }
 .tabs { display: flex; gap: 4px; margin-bottom: 12px; }
