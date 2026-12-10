@@ -58,6 +58,10 @@ class Filters:
         self.local_label = l.get("local_label", "Local")
         self.local_states = set(l.get("local_states", []))
         self.allow_remote = l.get("remote", True)
+        # Optional: on-site jobs only count when a location matches onsite_ok (hybrid is fine anywhere local).
+        self.onsite_ok = compile_any(l["onsite_ok"]) if l.get("onsite_ok") else None
+        # Optional: drop remote jobs whose every location names a state other than this one ("Arkansas-Remote").
+        self.remote_state = l.get("remote_state")
         self.min_max_salary = cfg["salary"]["min_max_salary"]
 
     def level(self, title):
@@ -75,10 +79,33 @@ class Filters:
         """A short label like 'Chicago · Hybrid' or 'Remote (US)', or None to reject."""
         if self.local and any(self.local.search(s) and self._in_local_states(s)
                               for s in job["location"].split(";")):
-            return self.local_label + (f" · {job['work']}" if job["work"] and job["work"] != "Remote" else "")
-        if self.allow_remote and job["remote"]:
+            onsite = re.search(r"on.?site", job["work"] or "", re.I)
+            if not (onsite and self.onsite_ok and not self.onsite_ok.search(job["location"])):
+                return self.local_label + (f" · {job['work']}" if job["work"] and job["work"] != "Remote" else "")
+        if self.allow_remote and job["remote"] and self._remote_state_ok(job["location"]):
             return "Remote (US)"
         return None
+
+    def _states_in(self, s):
+        named = {code for code in STATE_CODE_RE.findall(s)}
+        return named | {code for name, code in STATES.items() if re.search(rf"\b{name}\b", s, re.I)}
+
+    def _remote_state_ok(self, location):
+        """False only when every location names a state and none is remote_state.
+
+        A US-wide remote part ('Remote (US)') keeps the job; bare 'United States' parts count neither way.
+        """
+        if not self.remote_state:
+            return True
+        parts = [p.strip() for p in location.split(";") if p.strip()]
+        if any(self.remote_state in self._states_in(p) for p in parts):
+            return True
+        if any(not self._states_in(p) and re.search(r"remote|anywhere", p, re.I)
+               and not re.search(r"canada|mexico|\buk\b|europe|india|emea|apac", p, re.I) for p in parts):
+            return True
+        named = [p for p in parts if self._states_in(p)]
+        rest = [p for p in parts if not re.fullmatch(r"\s*(united states( of america)?|usa?|n/a)\s*", p, re.I)]
+        return not named or len(named) < len(rest)
 
     def _in_local_states(self, s):
         """False if the location names a state outside local_states ('Brooklyn Park, MN' isn't Brooklyn)."""

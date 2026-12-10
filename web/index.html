@@ -257,6 +257,19 @@ const ROLES = {
     "\\bllm\\b", "intelligent automation", "automation (manager|lead|specialist|program|strategist)", "digital transformation", "ai.?powered"],
   "Channel & Partner": ["channel", "partner (operations|programs?|enablement|manager|success|development|ecosystem)", "partnerships?",
     "alliances?", "\\bindirect\\b", "reseller", "\\bvar\\b", "\\bmsp\\b", "distribution partner", "sales enablement", "\\benablement\\b"],
+  // Luis's five search tracks (from his job-search brief)
+  "Sales & Channel Ops": ["sales operations", "sales ops", "sales strategy (and|&) operations", "channel operations", "partner operations",
+    "sales programs?", "commercial operations", "go.to.market operations", "\\bgtm\\b.{0,20}(operations|analyst)", "revenue operations", "\\brevops\\b",
+    "(partner|channel|indirect|dealer|reseller|franchise).{0,20}(operations|analyst|specialist|programs?)"],
+  "Business Ops": ["business operations", "strategy (and|&) operations", "operations analyst", "program operations", "commercial process",
+    "operations specialist"],
+  "Business Analyst": ["business analyst", "business process analyst", "business systems analyst", "process analyst",
+    "operations business analyst", "commercial business analyst", "sales business analyst", "requirements analyst"],
+  "Operational Excellence": ["operational excellence", "operations excellence", "process improvement", "continuous improvement",
+    "operations process", "process excellence", "business process improvement"],
+  "Supply Chain Ops (office)": ["order management", "order support", "order fulfillment", "customer operations",
+    "logistics (coordinator|analyst|specialist)", "supply chain (analyst|coordinator|specialist)", "inventory control",
+    "inventory analyst", "s&op", "sales (and|&) operations planning"],
 };
 const LEVELS = {
   "Entry": "\\b(junior|jr|associate|entry|intern|graduate|apprentice|trainee)\\b|\\b(i|1)$",
@@ -276,20 +289,32 @@ const STATES = {AL:"alabama",AK:"alaska",AZ:"arizona",AR:"arkansas",CA:"californ
 const ALIASES = {"nyc": "new york|nyc|manhattan|brooklyn", "sf": "san francisco", "la": "los angeles",
   "dc": "washington,? d\\.?c|district of columbia|\\bdc\\b", "bay area": "san francisco|bay area|palo alto|san jose|oakland|mountain view|sunnyvale|menlo park|redwood city",
   "dfw": "dallas|fort worth|irving|plano|frisco",
-  // North Metro Atlanta. Town names that also exist in other states only count when the location says GA/Georgia.
-  "north atlanta": "atlanta|alpharetta|sandy springs|johns creek|peachtree corners|dunwoody|brookhaven|chamblee|doraville|suwanee|cumming|kennesaw|norcross|buford|tucker" +
-    "|(marietta|roswell|duluth|woodstock|milton|canton|smyrna|lawrenceville|vinings|acworth)\\b[^|;]{0,15}\\b(ga|georgia)\\b"};
+  // Luis's North Metro Atlanta corridor + Buckhead and Perimeter zips. Cobb County / I-75 NW (Marietta, Smyrna,
+  // Kennesaw, Acworth) is deliberately left out. Plain "Atlanta" counts (most postings give no neighborhood),
+  // except when it names Downtown or Midtown. Town names shared with other states need GA/Georgia.
+  "north atlanta": "(?<!(down|mid)town\\s{0,3})atlanta(?![^;|]{0,25}(midtown|downtown))|alpharetta|sandy springs|johns creek|peachtree corners|dunwoody|buckhead|perimeter center|suwanee|norcross" +
+    "|\\b(30319|30328|30338|30346|30305|30309|30326|30327|30342)\\b" +
+    "|(roswell|duluth|lawrenceville|brookhaven|cumming)\\b[^|;]{0,15}\\b(ga|georgia)\\b"};
 ALIASES["north metro atlanta"] = ALIASES["atl"] = ALIASES["north atlanta"];
+// On-site (not hybrid) jobs only count in these towns; hybrid is fine anywhere in the corridor.
+const ONSITE_OK = /alpharetta|cumming|johns creek|suwanee|roswell|buckhead|\b(30305|30309|30326|30327|30342)\b/i;
+// Remote jobs whose every location names a state other than Georgia are not open to Luis.
+const HOME_STATE = "GA";
 
 // ---------------------------------------------------------------- storage (best effort)
 const store = {
   get(k, d) { try { const v = localStorage.getItem("jobscout:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem("jobscout:" + k, JSON.stringify(v)); } catch {} },
 };
-// Personal defaults for this copy: Luis's search (ops, program mgmt, AI enablement, channel), North Metro Atlanta + remote US.
-const DEFAULTS = { roles: ["Operations & Strategy", "Project & Program Mgmt", "AI Enablement", "Channel & Partner"], kw: "",
-  nokw: "intern, internship, junior, entry level, new grad, apprentice, part-time, construction, warehouse, retail store, tax, executive assistant, architect, cross-channel, omnichannel",
-  levels: [], remote: true, places: "North Atlanta", minpay: "", nopay: true, age: "7", onlynew: false, sort: "new" };
+// Personal defaults for this copy: Luis's tracks, IC level only, North Metro Atlanta + remote US (Georgia-eligible).
+const DEFAULTS = { roles: ["Sales & Channel Ops", "Business Ops", "Business Analyst", "Operational Excellence", "Supply Chain Ops (office)",
+    "Operations & Strategy", "Project & Program Mgmt", "AI Enablement", "Channel & Partner", "Customer Success & Support", "Data & Analytics"], kw: "",
+  nokw: "intern, internship, junior, entry level, new grad, apprentice, part-time, construction, warehouse associate, retail store, tax, " +
+    "executive assistant, architect, cross-channel, omnichannel, director, vice president, vice-president, vp, associate, co-op, head of, chief, supervisor, inside sales, " +
+    "account executive, picker, packer, forklift, material handler, driver, dispatcher, engineer, scrum master, product owner, " +
+    "representative, customer service rep, sales rep, business development, contact center agent, call center agent, nurse",
+  levels: ["Mid (no title level)", "Senior", "Lead / Principal / Staff"], remote: true, places: "North Atlanta", minpay: "", nopay: true,
+  age: "7", onlynew: true, sort: "new" };
 let S = Object.assign({}, DEFAULTS, store.get("settings", {}));
 let saved = new Set(store.get("saved", []));
 
@@ -351,6 +376,34 @@ async function load() {
   render();
 }
 
+// False only when every location names a US state and none is the home state ("Arkansas-Remote",
+// "Florida, United States; United States"). A US-wide remote part ("Remote (US)", "US Remote") keeps the job,
+// so "Remote (US); New York, NY" stays. Bare "United States" parts count neither way.
+function homeStateEligible(loc) {
+  const home = new RegExp(placeRe(HOME_STATE), "i");
+  const anyState = anyRe(Object.keys(STATES).map(placeRe));
+  const parts = loc.split(";").map(s => s.trim()).filter(Boolean);
+  if (parts.some(p => home.test(p))) return true;
+  const named = parts.filter(p => anyState.test(p));
+  if (parts.some(p => !anyState.test(p) && /remote|anywhere/i.test(p) && !/canada|mexico|\buk\b|europe|india|emea|apac/i.test(p))) return true;
+  return !named.length || named.length < parts.filter(p => !/^\s*(united states( of america)?|usa?|n\/a)\s*$/i.test(p)).length;
+}
+
+// One card per company + title for remote jobs posted once per state; prefer the home-state copy.
+function collapseRepeats(list) {
+  const groups = new Map(), out = [];
+  const home = new RegExp(placeRe(HOME_STATE), "i");
+  for (const j of list) {
+    if (!j.remote) { out.push(j); continue; }
+    const k = j.company.toLowerCase() + "|" + j.title.toLowerCase();
+    const g = groups.get(k);
+    if (!g) { const c = Object.assign({}, j, { more: 0 }); groups.set(k, c); out.push(c); continue; }
+    g.more++;
+    if (home.test(j.loc) && !home.test(g.loc)) Object.assign(g, j, { more: g.more });
+  }
+  return out;
+}
+
 function isNew(j) { return visit.prev ? j.seen > visit.prev : j.seen === META?.generated.slice(0, 10); }
 
 function filtered() {
@@ -372,7 +425,9 @@ function filtered() {
       if (!hit) return false;
     }
     if (S.remote || placeRx) {
-      if (!((S.remote && j.remote) || (placeRx && placeRx.test(j.loc)))) return false;
+      const local = placeRx && placeRx.test(j.loc) && !(/on.?site/i.test(j.work) && !ONSITE_OK.test(j.loc));
+      const remoteOk = S.remote && j.remote && homeStateEligible(j.loc);
+      if (!(local || remoteOk)) return false;
     }
     if (minpay && (j.smax ? j.smax < minpay : !S.nopay)) return false;
     if (!S.nopay && !j.smax) return false;
@@ -395,7 +450,7 @@ function card(j) {
   return `<article class="job" data-key="${esc(j.key)}">
     <div>
       <h3><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a>${isNew(j) ? '<span class="badge new">NEW</span>' : ""}</h3>
-      <div><span class="co">${esc(j.company)}</span> <span class="meta">· ${esc(j.loc.length > 110 ? j.loc.slice(0, 110) + "…" : j.loc)}</span></div>
+      <div><span class="co">${esc(j.company)}</span> <span class="meta">· ${esc(j.loc.length > 110 ? j.loc.slice(0, 110) + "…" : j.loc)}${j.more ? ` (+${j.more} more state${j.more > 1 ? "s" : ""})` : ""}</span></div>
       <div>${pills}</div>
     </div>
     <div class="side"><div class="money">${esc(pay)}</div><div class="meta">${esc(fmtDate(j.posted || j.seen))}</div></div>
@@ -412,7 +467,7 @@ function card(j) {
 function render(keepPage) {
   if (!META) return;
   if (!keepPage) shown = PAGE;
-  current = sortJobs(filtered());
+  current = sortJobs(view === "saved" ? filtered() : collapseRepeats(filtered()));
   const nNew = current.filter(isNew).length;
   $("count").innerHTML = `${current.length.toLocaleString()} ${view === "saved" ? "saved" : "matches"}` +
     (view === "all" && nNew ? `<small>${nNew.toLocaleString()} new since your last visit</small>` : "");
