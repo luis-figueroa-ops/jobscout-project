@@ -31,9 +31,9 @@ jobs:
     steps:
       - id: fresh
         name: Skip scheduled runs if fresh data is already published
-        # GitHub can fire scheduled runs many hours late, even after midnight UTC, so "fresh" means
-        # published since 08:00 UTC today or less than 20 hours ago. Comparing calendar dates
-        # let a late evening run pass for the next morning's scan.
+        # "Fresh" means published since the most recent 08:00 UTC: today's if it's past 08:00, else
+        # yesterday's (GitHub can fire a scheduled run hours late, even after midnight UTC). A plain
+        # age limit like "under 20 hours" let a late-morning manual run skip the next day's scans.
         run: |
           [ "${{ github.event_name }}" = "schedule" ] || exit 0
           url="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/jobs.json"
@@ -44,7 +44,9 @@ jobs:
           generated = datetime.fromisoformat(json.load(open("published.json"))["generated"])
           now = datetime.now(timezone.utc)
           cutoff = now.replace(hour=8, minute=0, second=0, microsecond=0)
-          fresh = generated >= cutoff or now - generated < timedelta(hours=20)
+          if now < cutoff:
+              cutoff -= timedelta(days=1)
+          fresh = generated >= cutoff
           print(f"published {generated.isoformat()}, now {now.isoformat()}, fresh={fresh}", file=sys.stderr)
           if fresh:
               print("skip=true")
