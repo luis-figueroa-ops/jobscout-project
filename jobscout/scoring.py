@@ -223,6 +223,7 @@ h2 { font-size:17px; margin:0 0 2px; }
 .meta { color:var(--muted); font-size:13px; margin:0 0 8px; }
 .reason { margin:0 0 8px; }
 .flags { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+.near { font-size:11px; font-weight:700; letter-spacing:.04em; padding:2px 7px; border-radius:4px; background:#B8963E; color:#111d33; vertical-align:middle; }
 .flag { font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
 .actions { display:flex; gap:10px; flex-wrap:wrap; }
 button, .apply { font:600 14px system-ui,sans-serif; padding:8px 14px; border-radius:6px; cursor:pointer; text-decoration:none; }
@@ -253,7 +254,7 @@ document.querySelectorAll('button.copy').forEach(btn => btn.addEventListener('cl
 
 def write_scored_html(path, jobs, dupes, date_str, stale_html=""):
     e = html.escape
-    jobs = sorted(jobs, key=lambda j: -j["score"])
+    jobs = sorted(jobs, key=lambda j: (-j["score"], not j.get("near_home")))
     counts = {t: 0 for t in LABELS}
     cards, jds = [], []
     for i, j in enumerate(jobs):
@@ -265,7 +266,7 @@ def write_scored_html(path, jobs, dupes, date_str, stale_html=""):
         cards.append(f'''<article class="card {t}">
   <div class="score"><span class="num">{j['score']}</span><span class="tier">{LABELS[t]}</span></div>
   <div class="body">
-    <h2>{e(j['title'])}</h2>
+    <h2>{e(j['title'])}{' <span class="near">NEAR HOME</span>' if j.get('near_home') else ''}</h2>
     <p class="meta"><strong>{e(j['company'])}</strong> · {e(j['location'])} · {e(j['salary_text'])} · posted {e(j['posted'] or '')}</p>
     <p class="reason">{e(j['reason'])}</p>
     <div class="flags">{flags}</div>

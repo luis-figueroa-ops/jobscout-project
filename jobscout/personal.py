@@ -60,6 +60,7 @@ class Filters:
         self.allow_remote = l.get("remote", True)
         # Optional: on-site jobs only count when a location matches onsite_ok (hybrid is fine anywhere local).
         self.onsite_ok = compile_any(l["onsite_ok"]) if l.get("onsite_ok") else None
+        self.near = compile_any(l["near_home"]) if l.get("near_home") else None
         # Optional: drop remote jobs whose every location names a state other than this one ("Arkansas-Remote").
         self.remote_state = l.get("remote_state")
         self.min_max_salary = cfg["salary"]["min_max_salary"]
@@ -88,6 +89,11 @@ class Filters:
         if self.allow_remote and job["remote"] and self._remote_state_ok(job["location"]):
             return "Remote (US)"
         return None
+
+    def near_home(self, job):
+        """True when a listed location is in the near_home area (an emphasis on top of the local search)."""
+        return bool(self.near) and any(self.near.search(s) and self._in_local_states(s)
+                                       for s in job["location"].split(";"))
 
     def _states_in(self, s):
         named = {code for code in STATE_CODE_RE.findall(s)}
@@ -222,6 +228,7 @@ h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 10px}
 .co{font-weight:600}.meta{color:var(--muted);font-size:13px}.right{text-align:right;white-space:nowrap}
 .money{color:var(--money);font-weight:600;font-size:13px}
 .chip{display:inline-block;background:var(--chip);border-radius:4px;padding:0 6px;font-size:12px;margin-right:4px}
+.chip.near{background:#B8963E;color:#111d33;font-weight:700}
 .stale{background:#fff4d6;color:#6b4a00;border:1px solid #e8c766;border-radius:6px;padding:8px 12px;font-size:14px}
 @media (prefers-color-scheme:dark){.stale{background:#3a2f12;color:#f3d98b;border-color:#6b5520}}
 details summary{cursor:pointer;color:var(--muted)}footer{color:var(--muted);font-size:12px;margin-top:32px}
@@ -233,6 +240,8 @@ def job_html(job):
     e = html.escape
     posted = datetime.fromisoformat(job["posted"]).strftime("%b %d") if job["posted"] else ""
     chips = "".join(f'<span class="chip">{e(c)}</span>' for c in (job["level"], job["loc_label"]) if c)
+    if job.get("near_home"):
+        chips = '<span class="chip near">Near home</span>' + chips
     search = e(f'{job["company"]} {job["title"]} {job["loc_label"]}'.lower())
     return (f'<div class="job" data-s="{search}"><div><a href="{e(job["url"] or "#")}" target="_blank">{e(job["title"])}</a>'
             f'<div><span class="co">{e(job["company"])}</span> <span class="meta">· {e(job["location"][:120])}</span></div>'
@@ -299,6 +308,7 @@ def run(open_report=False):
             continue
         dedupe.add(sig)
         job["loc_label"], job["level"] = loc, filters.level(job["title"])
+        job["near_home"] = filters.near_home(job)
         matched.append(job)
 
     # Each job is reported as "new" exactly once; re-running the same day reproduces the report.
@@ -372,8 +382,10 @@ def score_report(new, cfg, today, data_generated, backlog=None, base=None):
     records = [{"key": j["key"], "company": j["company"], "title": j["title"], "location": j["loc_label"],
                 "listed_location": j["location"], "salary_text": salary_text(j), "posted": j["posted"],
                 "url": j["url"], "apply_url": j["apply_url"] or j["url"], "description": j.get("description", ""),
-                # score order: priority titles first, then local jobs, then the rest
-                "_rank": (0 if first and first.search(j["title"]) else 1, 0 if "Remote" not in j["loc_label"] else 1)}
+                "near_home": j.get("near_home", False),
+                # score order: priority titles first; within each, near home, then other local, then remote
+                "_rank": (0 if first and first.search(j["title"]) else 1,
+                          0 if j.get("near_home") else 1 if "Remote" not in j["loc_label"] else 2)}
                for j in new + backlog]
     try:
         unique, dupes = scoring.dedupe(records)

@@ -103,6 +103,7 @@ input:focus, select:focus, button:focus-visible { outline: 2px solid var(--gold-
 .badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; border-radius: 4px;
   padding: 1px 6px; vertical-align: 2px; margin-left: 6px; }
 .badge.new { color: var(--bg); background: var(--new); }
+.badge.near { color: var(--on-gold); background: var(--gold); margin-left: 6px; }
 .job .desc { grid-column: 1 / -1; margin-top: 8px; padding: 12px 14px; background: var(--surface-2);
   border: 1px solid var(--border); border-radius: 8px; white-space: pre-wrap; font-size: 14px; line-height: 1.55;
   max-height: 420px; overflow: auto; }
@@ -163,6 +164,7 @@ footer p { margin: 6px 0; }
     <fieldset>
       <legend>Location</legend>
       <label class="check"><input type="checkbox" id="remote" checked> Remote (US)</label>
+      <label class="check"><input type="checkbox" id="nearonly"> Only near home</label>
       <input type="text" id="places" placeholder="Cities or states, e.g. NYC, NJ, Dallas" aria-label="Cities or states">
       <p class="hint">Shows remote jobs plus jobs in these places. Leave both empty for all of the US.</p>
     </fieldset>
@@ -302,10 +304,16 @@ const ALIASES = {"nyc": "new york|nyc|manhattan|brooklyn", "sf": "san francisco"
   // except when it names Downtown or Midtown. Town names shared with other states need GA/Georgia.
   "north atlanta": "(?<!(down|mid)town\\s{0,3})atlanta(?![^;|]{0,25}(midtown|downtown))|alpharetta|sandy springs|johns creek|peachtree corners|dunwoody|buckhead|perimeter center|suwanee|norcross" +
     "|\\b(30319|30328|30338|30346|30305|30309|30326|30327|30342)\\b" +
-    "|(roswell|duluth|lawrenceville|brookhaven|cumming)\\b[^|;]{0,15}\\b(ga|georgia)\\b"};
+    "|(roswell|duluth|lawrenceville|brookhaven|cumming|milton|sugar hill|buford)\\b[^|;]{0,15}\\b(ga|georgia)\\b"};
 ALIASES["north metro atlanta"] = ALIASES["atl"] = ALIASES["north atlanta"];
 // On-site (not hybrid) jobs only count in these towns; hybrid is fine anywhere in the corridor.
 const ONSITE_OK = /alpharetta|cumming|johns creek|suwanee|roswell|buckhead|\b(30305|30309|30326|30327|30342)\b/i;
+// Luis's drive-time area around home (Alpharetta / GA-400 north). Jobs here get a NEAR HOME badge, on top of the
+// corridor search above. Town names shared with other states need GA/Georgia (Roswell, NM; Duluth, MN).
+const NEAR_HOME = new RegExp("alpharetta|johns creek|suwanee|peachtree corners|dunwoody|sandy springs|norcross" +
+  "|\\b(30004|30005|30009|30022|30024|30040|30041|30097|30518|30519)\\b" +
+  "|(milton|cumming|roswell|duluth|lawrenceville|sugar hill|buford)\\b[^|;]{0,15}\\b(ga|georgia)\\b", "i");
+const nearHome = j => NEAR_HOME.test(j.loc);
 // Remote jobs whose every location names a state other than Georgia are not open to Luis.
 const HOME_STATE = "GA";
 
@@ -321,7 +329,7 @@ const DEFAULTS = { roles: ["Sales & Channel Ops", "Business Ops", "Business Anal
     "executive assistant, architect, cross-channel, omnichannel, director, vice president, vice-president, vp, associate, co-op, head of, chief, supervisor, inside sales, " +
     "account executive, picker, packer, forklift, material handler, driver, dispatcher, engineer, scrum master, product owner, " +
     "representative, customer service rep, sales rep, business development, contact center agent, call center agent, nurse",
-  levels: ["Mid (no title level)", "Senior", "Lead / Principal / Staff"], remote: true, places: "North Atlanta", minpay: "", nopay: true,
+  levels: ["Mid (no title level)", "Senior", "Lead / Principal / Staff"], remote: true, places: "North Atlanta", nearonly: false, minpay: "", nopay: true,
   age: "7", latestonly: false, sort: "new" };
 let S = Object.assign({}, DEFAULTS, store.get("settings", {}));
 let saved = new Set(store.get("saved", []));
@@ -440,6 +448,7 @@ function filtered() {
     if (minpay && (j.smax ? j.smax < minpay : !S.nopay)) return false;
     if (!S.nopay && !j.smax) return false;
     if (S.latestonly && !isNew(j)) return false;
+    if (S.nearonly && !nearHome(j)) return false;
     if (q && !(j.title.toLowerCase().includes(q) || j.company.toLowerCase().includes(q))) return false;
     return true;
   });
@@ -457,7 +466,7 @@ function card(j) {
   const pills = [j.remote ? "Remote" : j.work].filter(Boolean).map(p => `<span class="pill">${esc(p)}</span>`).join("");
   return `<article class="job" data-key="${esc(j.key)}">
     <div>
-      <h3><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a>${isNew(j) ? '<span class="badge new">NEW</span>' : ""}</h3>
+      <h3><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a>${isNew(j) ? '<span class="badge new">NEW</span>' : ""}${nearHome(j) ? '<span class="badge near">NEAR HOME</span>' : ""}</h3>
       <div><span class="co">${esc(j.company)}</span> <span class="meta">· ${esc(j.loc.length > 110 ? j.loc.slice(0, 110) + "…" : j.loc)}${j.more ? ` (+${j.more} more state${j.more > 1 ? "s" : ""})` : ""}</span></div>
       <div>${pills}</div>
     </div>
@@ -564,7 +573,7 @@ async function copyText(text) {
 // ---------------------------------------------------------------- controls
 function syncControls() {
   for (const [id, key] of [["kw","kw"],["nokw","nokw"],["places","places"],["minpay","minpay"],["age","age"],["sort","sort"]]) $(id).value = S[key];
-  for (const [id, key] of [["remote","remote"],["nopay","nopay"],["latestonly","latestonly"]]) $(id).checked = S[key];
+  for (const [id, key] of [["remote","remote"],["nearonly","nearonly"],["nopay","nopay"],["latestonly","latestonly"]]) $(id).checked = S[key];
   document.querySelectorAll("#roles .chip").forEach(b => b.setAttribute("aria-pressed", S.roles.includes(b.dataset.v)));
   document.querySelectorAll("#levels .chip").forEach(b => b.setAttribute("aria-pressed", S.levels.includes(b.dataset.v)));
 }
@@ -584,7 +593,7 @@ let timer;
 for (const [id, key] of [["kw","kw"],["nokw","nokw"],["places","places"],["minpay","minpay"]])
   $(id).addEventListener("input", e => { S[key] = e.target.value; clearTimeout(timer); timer = setTimeout(save, 200); });
 for (const [id, key] of [["age","age"],["sort","sort"]]) $(id).addEventListener("change", e => { S[key] = e.target.value; save(); });
-for (const [id, key] of [["remote","remote"],["nopay","nopay"],["latestonly","latestonly"]]) $(id).addEventListener("change", e => { S[key] = e.target.checked; save(); });
+for (const [id, key] of [["remote","remote"],["nearonly","nearonly"],["nopay","nopay"],["latestonly","latestonly"]]) $(id).addEventListener("change", e => { S[key] = e.target.checked; save(); });
 $("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(render, 150); });
 $("reset").addEventListener("click", () => { S = Object.assign({}, DEFAULTS); syncControls(); save(); });
 $("more").addEventListener("click", () => { shown += PAGE; render(true); });
