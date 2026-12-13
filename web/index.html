@@ -113,6 +113,9 @@ input:focus, select:focus, button:focus-visible { outline: 2px solid var(--gold-
 .empty, .loading { text-align: center; color: var(--muted); padding: 48px 16px; border: 1px dashed var(--border); border-radius: 10px; }
 .more { display: block; margin: 16px auto; }
 [hidden] { display: none !important; }
+.scanhead { font-family: "Share Tech Mono", monospace; font-size: 13px; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--gold); font-weight: 400; margin: 22px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.scanhead:first-child { margin-top: 4px; }
 details.help { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
 details.help summary { cursor: pointer; color: var(--heading); }
 details.help ol { padding-left: 20px; margin: 10px 0; }
@@ -178,7 +181,7 @@ footer p { margin: 6px 0; }
     </fieldset>
     <fieldset>
       <legend>Show</legend>
-      <label class="check"><input type="checkbox" id="onlynew"> Only new since my last visit</label>
+      <label class="check"><input type="checkbox" id="latestonly"> Only jobs new in the latest scan</label>
     </fieldset>
     <button class="btn link" id="reset" type="button">Reset all filters</button>
   </aside>
@@ -188,7 +191,7 @@ footer p { margin: 6px 0; }
       <summary>How to use this (and how to use it with AI)</summary>
       <ol>
         <li>Pick your <strong>roles</strong>, <strong>location</strong> and <strong>salary</strong> on the left. Your choices are saved in this browser.</li>
-        <li>Come back each morning. Jobs marked <span class="badge new">NEW</span> appeared since your last visit.</li>
+        <li>Come back each morning. Jobs marked <span class="badge new">NEW</span> came in with the latest scan. With <em>Newest first</em>, each earlier scan's jobs follow under their own heading, so yesterday's are just below today's.</li>
         <li><strong>Apply</strong> takes you straight to the employer's own posting. <strong>Show description</strong> reads the full job description right here, and <strong>Copy description</strong> puts it on your clipboard for your resume or cover letter.</li>
         <li><strong>☆ Save</strong> keeps a job on your Saved tab.</li>
         <li><strong>Using ChatGPT or Claude?</strong> Click <em>Export for AI</em> to download your current matches (up to 100) with full descriptions. Upload that file to your AI chat with your resume and use the prompt below to rank them.</li>
@@ -319,14 +322,11 @@ const DEFAULTS = { roles: ["Sales & Channel Ops", "Business Ops", "Business Anal
     "account executive, picker, packer, forklift, material handler, driver, dispatcher, engineer, scrum master, product owner, " +
     "representative, customer service rep, sales rep, business development, contact center agent, call center agent, nurse",
   levels: ["Mid (no title level)", "Senior", "Lead / Principal / Staff"], remote: true, places: "North Atlanta", minpay: "", nopay: true,
-  age: "7", onlynew: true, sort: "new" };
+  age: "7", latestonly: false, sort: "new" };
 let S = Object.assign({}, DEFAULTS, store.get("settings", {}));
 let saved = new Set(store.get("saved", []));
 
-// "New since last visit": remember the previous visit day, roll it forward once per day.
 const today = new Date().toISOString().slice(0, 10);
-let visit = store.get("visit", null);
-if (!visit || visit.last !== today) { visit = { prev: visit ? visit.last : null, last: today }; store.set("visit", visit); }
 
 // ---------------------------------------------------------------- helpers
 const $ = id => document.getElementById(id);
@@ -409,7 +409,10 @@ function collapseRepeats(list) {
   return out;
 }
 
-function isNew(j) { return visit.prev ? j.seen > visit.prev : j.seen === META?.generated.slice(0, 10); }
+// NEW = first seen by the latest scan. (Scans can publish late in the evening, so this is the scan's
+// own UTC date, not the visitor's calendar day.)
+const latestDay = () => META?.generated.slice(0, 10);
+function isNew(j) { return j.seen === latestDay(); }
 
 function filtered() {
   if (view === "saved") return JOBS.filter(j => saved.has(j.key));
@@ -436,14 +439,14 @@ function filtered() {
     }
     if (minpay && (j.smax ? j.smax < minpay : !S.nopay)) return false;
     if (!S.nopay && !j.smax) return false;
-    if (S.onlynew && !isNew(j)) return false;
+    if (S.latestonly && !isNew(j)) return false;
     if (q && !(j.title.toLowerCase().includes(q) || j.company.toLowerCase().includes(q))) return false;
     return true;
   });
 }
 
 function sortJobs(list) {
-  const by = { new: (a, b) => (b.posted || b.seen).localeCompare(a.posted || a.seen),
+  const by = { new: (a, b) => b.seen.localeCompare(a.seen) || (b.posted || b.seen).localeCompare(a.posted || a.seen),
     pay: (a, b) => (b.smax || 0) - (a.smax || 0),
     co: (a, b) => a.company.localeCompare(b.company) || a.title.localeCompare(b.title) }[S.sort];
   return list.sort(by);
@@ -469,15 +472,30 @@ function card(j) {
   </article>`;
 }
 
+// With "Newest first", a heading starts each scan's batch: the latest scan's, then the one before...
+function withScanHeadings(list) {
+  if (S.sort !== "new" || view !== "all") return list.map(card);
+  let prev = null;
+  return list.map(j => {
+    let head = "";
+    if (j.seen !== prev) {
+      prev = j.seen;
+      head = `<h2 class="scanhead">${isNew(j) ? "New in the latest scan" : "First found " +
+        esc(new Date(j.seen + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }))}</h2>`;
+    }
+    return head + card(j);
+  });
+}
+
 function render(keepPage) {
   if (!META) return;
   if (!keepPage) shown = PAGE;
   current = sortJobs(view === "saved" ? filtered() : collapseRepeats(filtered()));
   const nNew = current.filter(isNew).length;
   $("count").innerHTML = `${current.length.toLocaleString()} ${view === "saved" ? "saved" : "matches"}` +
-    (view === "all" && nNew ? `<small>${nNew.toLocaleString()} new since your last visit</small>` : "");
+    (view === "all" && nNew ? `<small>${nNew.toLocaleString()} new in the latest scan</small>` : "");
   $("savedcount").textContent = saved.size ? `(${saved.size})` : "";
-  $("list").innerHTML = current.length ? current.slice(0, shown).map(card).join("")
+  $("list").innerHTML = current.length ? withScanHeadings(current.slice(0, shown)).join("")
     : `<div class="empty">${view === "saved" ? "Nothing saved yet. Use ☆ Save on any job." : "No jobs match these filters. Try more roles, a wider date range, or adding Remote."}</div>`;
   $("more").hidden = current.length <= shown;
   $("more").textContent = `Show more (${(current.length - shown).toLocaleString()} left)`;
@@ -546,7 +564,7 @@ async function copyText(text) {
 // ---------------------------------------------------------------- controls
 function syncControls() {
   for (const [id, key] of [["kw","kw"],["nokw","nokw"],["places","places"],["minpay","minpay"],["age","age"],["sort","sort"]]) $(id).value = S[key];
-  for (const [id, key] of [["remote","remote"],["nopay","nopay"],["onlynew","onlynew"]]) $(id).checked = S[key];
+  for (const [id, key] of [["remote","remote"],["nopay","nopay"],["latestonly","latestonly"]]) $(id).checked = S[key];
   document.querySelectorAll("#roles .chip").forEach(b => b.setAttribute("aria-pressed", S.roles.includes(b.dataset.v)));
   document.querySelectorAll("#levels .chip").forEach(b => b.setAttribute("aria-pressed", S.levels.includes(b.dataset.v)));
 }
@@ -566,7 +584,7 @@ let timer;
 for (const [id, key] of [["kw","kw"],["nokw","nokw"],["places","places"],["minpay","minpay"]])
   $(id).addEventListener("input", e => { S[key] = e.target.value; clearTimeout(timer); timer = setTimeout(save, 200); });
 for (const [id, key] of [["age","age"],["sort","sort"]]) $(id).addEventListener("change", e => { S[key] = e.target.value; save(); });
-for (const [id, key] of [["remote","remote"],["nopay","nopay"],["onlynew","onlynew"]]) $(id).addEventListener("change", e => { S[key] = e.target.checked; save(); });
+for (const [id, key] of [["remote","remote"],["nopay","nopay"],["latestonly","latestonly"]]) $(id).addEventListener("change", e => { S[key] = e.target.checked; save(); });
 $("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(render, 150); });
 $("reset").addEventListener("click", () => { S = Object.assign({}, DEFAULTS); syncControls(); save(); });
 $("more").addEventListener("click", () => { shown += PAGE; render(true); });

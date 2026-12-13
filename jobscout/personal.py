@@ -242,10 +242,13 @@ def job_html(job):
 
 
 def stale_notice(data_generated):
-    """A warning box when the morning scan hasn't published today's data yet; empty otherwise."""
-    if datetime.fromisoformat(data_generated).astimezone().date() == date.today():
+    """A warning box when the job data is over 20 hours old; empty otherwise.
+
+    GitHub often runs the "morning" scan late, around 9 PM the evening before, so the age matters,
+    not the calendar day."""
+    if datetime.now().astimezone() - datetime.fromisoformat(data_generated) < timedelta(hours=20):
         return ""
-    return ('<p class="stale">⚠ This job data isn\'t from today: the morning scan hasn\'t published yet, '
+    return ('<p class="stale">⚠ This job data is over 20 hours old: the latest scan hasn\'t published yet, '
             'so "new" only covers what was already known. Run the report again once today\'s scan is up.</p>')
 
 
