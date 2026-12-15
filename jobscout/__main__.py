@@ -5,6 +5,8 @@
     python -m jobscout publish [DIR]    scan every board and write the public dataset (default: public/)
     python -m jobscout discover         refresh registry/companies.json (HN + Common Crawl + seeds.txt)
     python -m jobscout site DEST URL    copy web/index.html to DEST, reading its data from URL
+    python -m jobscout scores-passphrase   set the passphrase that locks AI scores on the page (optional)
+    python -m jobscout scores-publish      encrypt the latest AI scores and upload them now (optional)
 """
 
 import argparse
@@ -34,6 +36,10 @@ def main():
     w.add_argument("dest", help="output file, e.g. ../datasorcerer/jobs/index.html")
     w.add_argument("data_url", help="published data folder, e.g. https://you.github.io/repo/data")
 
+    sub.add_parser("scores-passphrase", help="set the passphrase that locks AI scores on the page")
+    s = sub.add_parser("scores-publish", help="encrypt the latest AI scores and upload them")
+    s.add_argument("--dry-run", action="store_true", help="encrypt only; don't upload")
+
     args = ap.parse_args()
     if args.cmd == "publish":
         publish.publish(args.out_dir, prev_url=args.prev_url, max_age_days=args.max_age_days, limit=args.limit)
@@ -49,6 +55,15 @@ def main():
         print(f"Wrote {dest} (data from {args.data_url})")
     elif args.cmd == "discover":
         discover.discover(hn_months=args.hn_months, use_common_crawl=not args.no_common_crawl)
+    elif args.cmd in ("scores-passphrase", "scores-publish"):
+        from . import private_scores
+        try:
+            if args.cmd == "scores-passphrase":
+                private_scores.set_passphrase()
+            else:
+                private_scores.publish_scores(dry_run=args.dry_run)
+        except private_scores.PrivateScoresError as e:
+            raise SystemExit(f"Stopped: {e}")
     else:
         personal.run(open_report=args.open)
 

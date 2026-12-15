@@ -13,6 +13,7 @@ import json
 import re
 import shutil
 import sqlite3
+import time
 import tomllib
 import webbrowser
 from datetime import date, datetime, timedelta
@@ -137,7 +138,14 @@ def load_dataset(cfg):
     max_age_h = src.get("max_age_hours", 30)
     if url:
         try:
-            index = http_json(f"{url}/jobs.json", timeout=120)
+            for wait in (15, 30, 60, 120, 0):  # right after the PC wakes up, the network may not be ready
+                try:
+                    index = http_json(f"{url}/jobs.json", timeout=120)
+                    break
+                except Exception:
+                    if not wait:
+                        raise
+                    time.sleep(wait)
             age = datetime.now().astimezone() - datetime.fromisoformat(index["generated"])
             if age < timedelta(hours=max_age_h):
                 print(f"Using published data from {index['generated']} ({len(index['jobs']):,} US jobs)")
@@ -287,14 +295,27 @@ document.querySelectorAll('.job').forEach(el=>el.style.display=el.dataset.s.incl
 
 # ---------------------------------------------------------------- main
 
+def stay_awake():
+    """Ask Windows not to sleep until this run ends (it may have woken the PC just for this)."""
+    try:
+        import ctypes
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)  # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+    except (ImportError, AttributeError):
+        pass  # not Windows
+
+
 def run(open_report=False):
+    stay_awake()
     cfg = load_config()
     filters = Filters(cfg)
     index, base = load_dataset(cfg)
     all_jobs = list(rows_to_jobs(index))
+    local_keys, failed_boards = set(), set()
     if cfg.get("local_scan", {}).get("boards"):
         from .localscan import scan
-        all_jobs += scan(cfg, filters.title_ok, {j["key"] for j in all_jobs})
+        local = scan(cfg, filters.title_ok, {j["key"] for j in all_jobs}, failed_boards)
+        local_keys = {j["key"] for j in local}
+        all_jobs += local
 
     matched, dedupe = [], set()
     for job in all_jobs:
@@ -320,6 +341,7 @@ def run(open_report=False):
                       ON CONFLICT(key) DO UPDATE SET last_seen=excluded.last_seen""",
                    [(j["key"], today, today) for j in matched])
     reported = dict(db.execute("SELECT key, reported FROM seen WHERE reported IS NOT NULL"))
+    first_seen = dict(db.execute("SELECT key, first_seen FROM seen"))
     new, still_open = [], []
     for job in matched:
         when = reported.get(job["key"])
@@ -352,7 +374,13 @@ def run(open_report=False):
     report = OUT / "latest.html"
     if cfg.get("scoring", {}).get("enabled"):
         recent = [j for j in still_open if (j["posted"] or j["seen"]) >= cutoff]
-        report = score_report(new, cfg, today, stats["data_generated"], recent, base) or report
+        scored = score_report(new, cfg, today, stats["data_generated"], recent, base)
+        report = scored or report
+        if cfg.get("private_scores", {}).get("enabled"):
+            from . import private_scores
+            private_scores.save_snapshot([j for j in matched if j["key"] in local_keys], first_seen,
+                                         failed_boards, cutoff, scored=bool(scored))
+            private_scores.publish_after_run()
     print(f"  {report}")
     if open_report:
         webbrowser.open(report.as_uri())

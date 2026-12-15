@@ -9,6 +9,10 @@
   // Where the daily dataset lives. "data" works when this page is served next to it (GitHub Pages);
   // copies hosted elsewhere point at the published dataset instead.
   window.JOBSCOUT_DATA_URL = window.JOBSCOUT_DATA_URL || "data";
+  // Encrypted AI scores, uploaded from Luis's PC to their own branch (see jobscout/private_scores.py).
+  // Only fetched when someone unlocks; unreadable without the passphrase.
+  window.CAREERSIGNAL_SCORES_URL = window.CAREERSIGNAL_SCORES_URL ||
+    "https://raw.githubusercontent.com/luis-figueroa-ops/jobscout-project/scores/scores.enc.json";
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -61,7 +65,7 @@ fieldset { border: 0; padding: 0; margin: 0 0 18px; }
 legend, .label { font-family: 'Share Tech Mono', monospace; color: var(--gold); font-size: 12px; letter-spacing: .08em;
   text-transform: uppercase; margin-bottom: 8px; padding: 0; }
 .hint { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
-input[type=text], input[type=number], input[type=search], select {
+input[type=text], input[type=number], input[type=search], input[type=password], select {
   width: 100%; background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
   border-radius: 6px; padding: 8px 10px; font: inherit; }
 input:focus, select:focus, button:focus-visible { outline: 2px solid var(--gold-dim); outline-offset: 1px; }
@@ -111,6 +115,24 @@ input:focus, select:focus, button:focus-visible { outline: 2px solid var(--gold-
 .star[aria-pressed="true"] { color: var(--gold); border-color: var(--gold); }
 @media (max-width: 560px) { .job { grid-template-columns: 1fr; } .job .side { text-align: left; } }
 
+.fit { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center; margin-top: 8px;
+  padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--border); border-left: 4px solid var(--muted); border-radius: 8px; }
+.fit .num { font-family: 'Bebas Neue', sans-serif; font-size: 30px; line-height: 1; color: var(--heading); }
+.fit .tier { font-family: 'Share Tech Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.fit p { grid-column: 1 / -1; margin: 4px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+.fit .flags { grid-column: 1 / -1; margin-top: 4px; }
+.fit.strong { border-left-color: var(--money); } .fit.strong .tier { color: var(--money); }
+.fit.look { border-left-color: var(--gold); } .fit.look .tier { color: var(--gold); }
+.fit.none { display: block; padding: 6px 12px; color: var(--muted); font-size: 13px; }
+.lockbar { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+dialog { width: min(420px, calc(100vw - 32px)); background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  border-radius: 10px; padding: 18px; }
+dialog::backdrop { background: rgba(0,0,0,.55); }
+dialog h2 { margin: 0 0 8px; font-size: 18px; color: var(--heading); }
+dialog input[type=password] { font-size: 16px; }
+dialog .err { color: var(--danger); font-size: 14px; margin: 8px 0 0; min-height: 21px; }
+dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+
 .empty, .loading { text-align: center; color: var(--muted); padding: 48px 16px; border: 1px dashed var(--border); border-radius: 10px; }
 .more { display: block; margin: 16px auto; }
 [hidden] { display: none !important; }
@@ -136,6 +158,7 @@ footer p { margin: 6px 0; }
       <h1>CareerSignal</h1>
       <span class="tag">ops · programs · AI · channel — N. Metro Atlanta + remote</span>
       <div class="top-actions">
+        <button class="btn small" id="lock" type="button">Unlock</button>
         <button class="btn small" id="theme" type="button" title="Switch light/dark">◐ Theme</button>
       </div>
     </div>
@@ -215,6 +238,7 @@ footer p { margin: 6px 0; }
       </select>
       <button class="btn primary" id="export" type="button">Export for AI</button>
     </div>
+    <div class="lockbar" id="lockbar" role="status" hidden></div>
     <div id="list"><div class="loading">Loading today's jobs…</div></div>
     <button class="btn more" id="more" type="button" hidden>Show more</button>
   </main>
@@ -228,6 +252,18 @@ footer p { margin: 6px 0; }
   </div>
 </footer>
 <div class="toast" id="toast" role="status"></div>
+<dialog id="unlock" aria-labelledby="unlock-title">
+  <form id="unlock-form">
+    <h2 id="unlock-title">Unlock private scores</h2>
+    <p class="hint" style="margin:0 0 10px">For the owner of this page. The passphrase is checked in this browser and never sent anywhere.</p>
+    <input type="password" id="pass" aria-label="Passphrase" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
+    <p class="err" id="unlock-err" role="alert"></p>
+    <div class="row">
+      <button class="btn" id="unlock-cancel" type="button">Cancel</button>
+      <button class="btn primary" id="unlock-go" type="submit">Unlock</button>
+    </div>
+  </form>
+</dialog>
 
 <script>
 (() => {
@@ -385,6 +421,7 @@ async function load() {
   });
   const gen = new Date(META.generated);
   $("stamp").textContent = `Updated ${gen.toLocaleString(undefined, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })} · ${JOBS.length.toLocaleString()} US jobs posted in the last ${META.max_age_days} days. ${META.stats.boards.toLocaleString()} company job boards scanned; ${META.companies.length.toLocaleString()} have recent US openings.`;
+  if (PRIVATE) mergePrivate();
   $("lede").textContent = `New US job postings from ${META.stats.boards.toLocaleString()} company job boards, checked every morning. Pick your roles and locations; your settings stay in this browser. Free and open source.`;
   render();
 }
@@ -412,7 +449,9 @@ function collapseRepeats(list) {
     const g = groups.get(k);
     if (!g) { const c = Object.assign({}, j, { more: 0 }); groups.set(k, c); out.push(c); continue; }
     g.more++;
+    const fit = g.fit || j.fit; // only one of the repeats gets scored
     if (home.test(j.loc) && !home.test(g.loc)) Object.assign(g, j, { more: g.more });
+    g.fit = g.fit || fit;
   }
   return out;
 }
@@ -454,11 +493,26 @@ function filtered() {
   });
 }
 
+// "Best fit first" needs the scores; while locked, that choice acts as "Newest first".
+const sortKey = () => S.sort === "fit" && !PRIVATE ? "new" : S.sort;
+
 function sortJobs(list) {
-  const by = { new: (a, b) => b.seen.localeCompare(a.seen) || (b.posted || b.seen).localeCompare(a.posted || a.seen),
+  const by = { fit: (a, b) => (b.fit ? b.fit.score : -1) - (a.fit ? a.fit.score : -1) || nearHome(b) - nearHome(a) ||
+      b.seen.localeCompare(a.seen) || (b.posted || b.seen).localeCompare(a.posted || a.seen),
+    new: (a, b) => b.seen.localeCompare(a.seen) || (b.posted || b.seen).localeCompare(a.posted || a.seen),
     pay: (a, b) => (b.smax || 0) - (a.smax || 0),
-    co: (a, b) => a.company.localeCompare(b.company) || a.title.localeCompare(b.title) }[S.sort];
+    co: (a, b) => a.company.localeCompare(b.company) || a.title.localeCompare(b.title) }[sortKey()];
   return list.sort(by);
+}
+
+// Score box, only while unlocked. Same cut-offs as scoring.tier() in jobscout/scoring.py.
+function fitBox(j) {
+  if (!PRIVATE) return "";
+  if (!j.fit) return '<div class="fit none">Not scored yet</div>';
+  const { score, reason, flags } = j.fit;
+  const [cls, label] = score >= 85 ? ["strong", "Strong Fit"] : score >= 70 ? ["look", "Worth a Look"] : ["skip", "Skip"];
+  return `<div class="fit ${cls}"><span class="num">${esc(score)}</span><span class="tier">${label}</span><p>${esc(reason)}</p>` +
+    (flags.length ? `<div class="flags">${flags.map(f => `<span class="pill">${esc(f.replace(/_/g, " "))}</span>`).join("")}</div>` : "") + "</div>";
 }
 
 function card(j) {
@@ -470,7 +524,7 @@ function card(j) {
       <div><span class="co">${esc(j.company)}</span> <span class="meta">· ${esc(j.loc.length > 110 ? j.loc.slice(0, 110) + "…" : j.loc)}${j.more ? ` (+${j.more} more state${j.more > 1 ? "s" : ""})` : ""}</span></div>
       <div>${pills}</div>
     </div>
-    <div class="side"><div class="money">${esc(pay)}</div><div class="meta">${esc(fmtDate(j.posted || j.seen))}</div></div>
+    <div class="side"><div class="money">${esc(pay)}</div><div class="meta">${esc(fmtDate(j.posted || j.seen))}</div></div>${fitBox(j)}
     <div class="actions">
       <a class="btn small primary" href="${esc(j.apply)}" target="_blank" rel="noopener">Apply ↗</a>
       <button class="btn small" data-act="desc" type="button" aria-expanded="false">Show description</button>
@@ -483,7 +537,7 @@ function card(j) {
 
 // With "Newest first", a heading starts each scan's batch: the latest scan's, then the one before...
 function withScanHeadings(list) {
-  if (S.sort !== "new" || view !== "all") return list.map(card);
+  if (sortKey() !== "new" || view !== "all") return list.map(card);
   let prev = null;
   return list.map(j => {
     let head = "";
@@ -535,6 +589,7 @@ const getJSON = url => fetch(url).then(r => r.ok ? r.json() : null).catch(() => 
 // the other boards let us fetch a posting's description directly. Keep in sync with sources.fetch_description().
 async function descriptionFor(j) {
   const once = (k, fn) => descCache[k] || (descCache[k] = fn());
+  if (j.desc) return j.desc; // Atlanta jobs from the encrypted file carry their own
   try {
     if (j.file) return (await once(j.file, () => getJSON(`${DATA}/desc/${j.file}`)) || {})[j.id] || "";
     if (j.ats === "greenhouse") {
@@ -570,9 +625,124 @@ async function copyText(text) {
   }
 }
 
+// ---------------------------------------------------------------- private scores
+// Encrypted on Luis's PC with AES-256-GCM; the key comes from the passphrase (PBKDF2). After a successful
+// unlock this browser keeps the key (not the passphrase), marked non-extractable, until Lock is pressed.
+let PRIVATE = null;
+const AAD = new TextEncoder().encode("careersignal-scores-v1"); // keep in sync with private_scores.py
+const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+function keyStore(mode, fn) {
+  return new Promise((ok, fail) => {
+    const open = indexedDB.open("careersignal", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("keys");
+    open.onerror = () => fail(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction("keys", mode), req = fn(tx.objectStore("keys"));
+      tx.oncomplete = () => { open.result.close(); ok(req.result); };
+      tx.onerror = tx.onabort = () => { open.result.close(); fail(tx.error); };
+    };
+  });
+}
+
+async function fetchSealed() {
+  const res = await fetch(window.CAREERSIGNAL_SCORES_URL, { cache: "no-cache" });
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+
+async function deriveKey(passphrase, box) {
+  const raw = new TextEncoder().encode(passphrase.trim().normalize("NFKC"));
+  const base = await crypto.subtle.importKey("raw", raw, "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: bytes(box.salt), iterations: box.iterations },
+    base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+}
+
+async function openSealed(box, key) {
+  const zipped = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(box.iv), additionalData: AAD }, key, bytes(box.ct));
+  return new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+}
+
+// Attach scores to the public jobs and add the ones only the PC can see.
+function mergePrivate() {
+  const day = latestDay();
+  const have = new Set(JOBS.map(j => j.key));
+  // A job the PC found after the latest scan belongs with that scan, so it's NEW until the next one.
+  for (const j of PRIVATE.jobs) if (!have.has(j.key)) JOBS.push({ ...j, local: true, seen: j.seen > day ? day : j.seen });
+  for (const j of JOBS) {
+    const s = Object.hasOwn(PRIVATE.scores, j.key) ? PRIVATE.scores[j.key] : null;
+    j.fit = s ? { score: s[0], reason: s[1], flags: s[2] } : undefined;
+  }
+}
+
+function showLockState() {
+  $("lock").textContent = PRIVATE ? "Lock" : "Unlock";
+  $("sort").querySelector('[value="fit"]')?.remove();
+  if (PRIVATE) $("sort").insertAdjacentHTML("afterbegin", '<option value="fit">Best fit first</option>');
+  $("sort").value = sortKey();
+  $("lockbar").hidden = !PRIVATE;
+  if (PRIVATE) $("lockbar").textContent = "Scores last updated " + new Date(PRIVATE.updated).toLocaleString(undefined,
+    { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+function applyPrivate(data) {
+  PRIVATE = data;
+  if (META) mergePrivate();
+  showLockState();
+  render();
+}
+
+async function lock() {
+  PRIVATE = null;
+  JOBS = JOBS.filter(j => !j.local);
+  for (const j of JOBS) j.fit = undefined;
+  showLockState();
+  render();
+  try { await keyStore("readwrite", s => s.delete("scores")); toast("Locked"); }
+  catch { toast("Locked for now, but this browser couldn't forget the key"); }
+}
+
+// On each visit: if this browser has a key, use it.
+async function autoUnlock() {
+  let kept;
+  try { kept = await keyStore("readonly", s => s.get("scores")); } catch { return; }
+  if (!kept) return;
+  let box;
+  try { box = await fetchSealed(); } catch { return toast("Couldn't load your scores right now"); }
+  try { applyPrivate(await openSealed(box, kept.key)); }
+  catch { toast(box.salt !== kept.salt ? "The passphrase changed. Unlock again." : "Couldn't open your scores. Try unlocking again."); }
+}
+
+$("lock").addEventListener("click", () => {
+  if (PRIVATE) return lock();
+  $("unlock-err").textContent = ""; $("pass").value = "";
+  $("unlock").showModal(); $("pass").focus();
+});
+$("unlock-cancel").addEventListener("click", () => $("unlock").close());
+$("unlock").addEventListener("close", () => { $("pass").value = ""; });
+$("unlock-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const go = $("unlock-go"), err = $("unlock-err"), pass = $("pass").value;
+  if (go.disabled) return;
+  go.disabled = true; go.textContent = "Checking…"; err.textContent = "";
+  try {
+    if (!window.crypto?.subtle || !window.DecompressionStream) { err.textContent = "This browser is too old to unlock scores. Please update it."; return; }
+    let box;
+    try { box = await fetchSealed(); } catch { err.textContent = "Couldn't load the scores. Please try again in a few minutes."; return; }
+    const key = await deriveKey(pass, box);
+    let data;
+    try { data = await openSealed(box, key); } catch { err.textContent = "That passphrase didn't work."; $("pass").select(); return; }
+    applyPrivate(data);
+    $("unlock").close();
+    try { await keyStore("readwrite", s => s.put({ key, salt: box.salt }, "scores")); toast("Unlocked"); }
+    catch { toast("Unlocked for this visit only; this browser won't remember it"); }
+  } finally { go.disabled = false; go.textContent = "Unlock"; }
+});
+
 // ---------------------------------------------------------------- controls
 function syncControls() {
-  for (const [id, key] of [["kw","kw"],["nokw","nokw"],["places","places"],["minpay","minpay"],["age","age"],["sort","sort"]]) $(id).value = S[key];
+  for (const [id, key] of [["kw","kw"],["nokw","nokw"],["places","places"],["minpay","minpay"],["age","age"]]) $(id).value = S[key];
+  $("sort").value = sortKey();
   for (const [id, key] of [["remote","remote"],["nearonly","nearonly"],["nopay","nopay"],["latestonly","latestonly"]]) $(id).checked = S[key];
   document.querySelectorAll("#roles .chip").forEach(b => b.setAttribute("aria-pressed", S.roles.includes(b.dataset.v)));
   document.querySelectorAll("#levels .chip").forEach(b => b.setAttribute("aria-pressed", S.levels.includes(b.dataset.v)));
@@ -666,6 +836,7 @@ $("theme").addEventListener("click", () => {
 if (!store.get("helpSeen", false)) { $("help").open = true; store.set("helpSeen", true); }
 syncControls();
 load();
+autoUnlock();
 })();
 </script>
 </body>

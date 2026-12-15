@@ -74,5 +74,8 @@ whole_skill = false                    # true: send the whole skill, not just it
 # extra_rules = """..."""              # optional; appended to the rubric and overrides it
 # priority = ["sales op|revenue op", "business analyst"]  # optional; titles scored first when over max_jobs
 
+# [private_scores]                     # optional: show the scores on the public page, locked with a passphrase
+# enabled = true                       # (see jobscout/private_scores.py; needs Windows and Node.js)
+
 # [local_scan]                         # optional: boards your PC checks itself each morning, for big
 # boards = ["workday:coke/coca-cola-careers"]  # Workday employers the GitHub scan gets nothing from

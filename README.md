@@ -89,6 +89,10 @@ default and comes with no support. It uses Claude Code (`claude -p`, all tools d
 own Claude subscription, so no API key is involved. Profile files go in `private/`, which is
 git-ignored. See the module's docstring and the `[scoring]` section of `config.example.toml`.
 
+`jobscout/private_scores.py` can also show those scores on the public page, locked with a passphrase:
+after the morning run, your PC encrypts them (AES-256-GCM, via Node.js) and uploads only the encrypted
+file to a separate `scores` branch. Windows only; see the module's docstring.
+
 ## Other commands
 
 ```

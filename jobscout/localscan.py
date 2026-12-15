@@ -21,7 +21,8 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "state" / "local_details.sqlite"
 
 
-def scan(cfg, title_ok, skip_keys=()):
+def scan(cfg, title_ok, skip_keys=(), failed=None):
+    """Return matching jobs. Boards that couldn't be read are added to the `failed` set as "ats:slug"."""
     boards = cfg.get("local_scan", {}).get("boards", [])
     if not boards:
         return []
@@ -53,6 +54,8 @@ def scan(cfg, title_ok, skip_keys=()):
                             "apply_url": job["apply_url"] or job["url"], "description": job["description"]})
         except Exception as e:
             print(f"  local scan: {c['name']} failed ({e})")
+            if failed is not None:
+                failed.add(f'{c["ats"]}:{c["slug"]}')
         return out
 
     try:
