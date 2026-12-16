@@ -207,6 +207,7 @@ footer p { margin: 6px 0; }
     <fieldset>
       <legend>Show</legend>
       <label class="check"><input type="checkbox" id="latestonly"> Only jobs new in the latest scan</label>
+      <label class="check" id="scoredrow" hidden><input type="checkbox" id="scoredonly"> Only scored jobs</label>
     </fieldset>
     <button class="btn link" id="reset" type="button">Reset all filters</button>
   </aside>
@@ -366,7 +367,7 @@ const DEFAULTS = { roles: ["Sales & Channel Ops", "Business Ops", "Business Anal
     "account executive, picker, packer, forklift, material handler, driver, dispatcher, engineer, scrum master, product owner, " +
     "representative, customer service rep, sales rep, business development, contact center agent, call center agent, nurse",
   levels: ["Mid (no title level)", "Senior", "Lead / Principal / Staff"], remote: true, places: "North Atlanta", nearonly: false, minpay: "", nopay: true,
-  age: "7", latestonly: false, sort: "new" };
+  age: "7", latestonly: false, scoredonly: false, sort: "new" };
 let S = Object.assign({}, DEFAULTS, store.get("settings", {}));
 let saved = new Set(store.get("saved", []));
 
@@ -553,7 +554,9 @@ function withScanHeadings(list) {
 function render(keepPage) {
   if (!META) return;
   if (!keepPage) shown = PAGE;
-  current = sortJobs(view === "saved" ? filtered() : collapseRepeats(filtered()));
+  let list = view === "saved" ? filtered() : collapseRepeats(filtered());
+  if (view === "all" && PRIVATE && S.scoredonly) list = list.filter(j => j.fit); // no effect while locked
+  current = sortJobs(list);
   const nNew = current.filter(isNew).length;
   $("count").innerHTML = `${current.length.toLocaleString()} ${view === "saved" ? "saved" : "matches"}` +
     (view === "all" && nNew ? `<small>${nNew.toLocaleString()} new in the latest scan</small>` : "");
@@ -680,7 +683,7 @@ function showLockState() {
   $("sort").querySelector('[value="fit"]')?.remove();
   if (PRIVATE) $("sort").insertAdjacentHTML("afterbegin", '<option value="fit">Best fit first</option>');
   $("sort").value = sortKey();
-  $("lockbar").hidden = !PRIVATE;
+  $("lockbar").hidden = $("scoredrow").hidden = !PRIVATE;
   if (PRIVATE) $("lockbar").textContent = "Scores last updated " + new Date(PRIVATE.updated).toLocaleString(undefined,
     { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
@@ -743,7 +746,7 @@ $("unlock-form").addEventListener("submit", async e => {
 function syncControls() {
   for (const [id, key] of [["kw","kw"],["nokw","nokw"],["places","places"],["minpay","minpay"],["age","age"]]) $(id).value = S[key];
   $("sort").value = sortKey();
-  for (const [id, key] of [["remote","remote"],["nearonly","nearonly"],["nopay","nopay"],["latestonly","latestonly"]]) $(id).checked = S[key];
+  for (const [id, key] of [["remote","remote"],["nearonly","nearonly"],["nopay","nopay"],["latestonly","latestonly"],["scoredonly","scoredonly"]]) $(id).checked = S[key];
   document.querySelectorAll("#roles .chip").forEach(b => b.setAttribute("aria-pressed", S.roles.includes(b.dataset.v)));
   document.querySelectorAll("#levels .chip").forEach(b => b.setAttribute("aria-pressed", S.levels.includes(b.dataset.v)));
 }
@@ -763,7 +766,7 @@ let timer;
 for (const [id, key] of [["kw","kw"],["nokw","nokw"],["places","places"],["minpay","minpay"]])
   $(id).addEventListener("input", e => { S[key] = e.target.value; clearTimeout(timer); timer = setTimeout(save, 200); });
 for (const [id, key] of [["age","age"],["sort","sort"]]) $(id).addEventListener("change", e => { S[key] = e.target.value; save(); });
-for (const [id, key] of [["remote","remote"],["nearonly","nearonly"],["nopay","nopay"],["latestonly","latestonly"]]) $(id).addEventListener("change", e => { S[key] = e.target.checked; save(); });
+for (const [id, key] of [["remote","remote"],["nearonly","nearonly"],["nopay","nopay"],["latestonly","latestonly"],["scoredonly","scoredonly"]]) $(id).addEventListener("change", e => { S[key] = e.target.checked; save(); });
 $("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(render, 150); });
 $("reset").addEventListener("click", () => { S = Object.assign({}, DEFAULTS); syncControls(); save(); });
 $("more").addEventListener("click", () => { shown += PAGE; render(true); });
